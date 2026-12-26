@@ -16,7 +16,7 @@ Separate game-state acquisition, job decisions, rendering and configuration. Fut
 2. Acquire Red Mage state and basic rotation.
 3. Complete level-aware single-target, resource and burst logic.
 4. Predictions, melee readiness and oGCD priorities.
-5. In-game acceptance, performance verification and GitHub release distribution via experimental custom repository.
+5. In-game acceptance, performance verification and production release distribution. A testing-only custom repository was added early at the user’s request.
 6. Manual single-target/AoE switching only after physical single-target validation.
 
 ## Research and provenance (2026-12-26)
