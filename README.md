@@ -1,6 +1,6 @@
 # Hani Rotation
 
-A standalone Dalamud plugin for manual FFXIV rotation guidance, in early development. **Milestone 1 is a test prototype, not rotation advice.** While enabled it attempts to outline Jolt (action 7503) wherever it appears on a standard keyboard hotbar, independent of job, target or combat state. It does not press buttons, change targeting or modify hotbar actions. No engine or other recommendations exist yet. Only the primary color is displayed in this prototype; the other two settings are saved for later milestones.
+Red Mage single-target preview 0.1.1.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
 
 ## Install the testing build from Dalamud
 
@@ -14,10 +14,7 @@ Use the accompanying `HaniRotation-development.zip`, built against Dalamud API 1
 
 1. Extract the entire archive into a permanent folder on the Windows computer, keeping the files together.
 2. In game, open Dalamud Settings → Experimental → Dev Plugin Locations; add the full path to `HaniRotation.dll` in that folder. Load or enable the plugin in Dalamud if necessary. See [Dalamud developer loading instructions](https://dalamud.dev/faq/getting-started/).
-3. Put **Jolt** on an enabled standard keyboard/mouse hotbar. Open settings using `/hanirotation` or the plugin's configuration button. Change the primary color to check the outline. The prototype needs the original Jolt action on the bar; the result for upgraded or replaced actions is unverified.
-4. Follow [the test checklist](ACCEPTANCE.md). To remove it, disable/unload the plugin and remove the dev plugin location.
-
-Do not treat the outline as a combat recommendation. Native structure compatibility, appearance and actual behavior are unverified until tested in game.
+3. Follow [the training dummy walkthrough](ACCEPTANCE.md). Open settings with /hanirotation. Remove the dev location before switching to the repository copy.
 
 ## Build
 

@@ -3,19 +3,20 @@
     "Author": "Hani",
     "Name": "Hani Rotation",
     "InternalName": "HaniRotation",
-    "Description": "Development prototype: highlights Jolt for testing. This is not rotation advice.",
+    "Description": "Red Mage single-target preview. Green suggests a main action, blue an ability, and orange a melee action out of range.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.1.0.0",
+    "TestingAssemblyVersion": "0.1.1.0",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/dev/milestone-1/repository/0.1.0.0/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/dev/milestone-1/repository/0.1.0.0/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/dev/milestone-1/repository/0.1.0.0/HaniRotation.zip",
-    "LastUpdate": 1798290227
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/dev/milestone-1/repository/0.1.1.0/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/dev/milestone-1/repository/0.1.1.0/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/dev/milestone-1/repository/0.1.1.0/HaniRotation.zip",
+    "LastUpdate": 1798327082,
+    "TestingChangelog": "Follow live Red Mage highlights on a training dummy. Includes Dualcast, procs, melee and two damage abilities."
   }
 ]

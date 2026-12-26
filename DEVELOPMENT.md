@@ -10,10 +10,10 @@ Provide at most one action per category: primary spell/weaponskill (green), high
 
 ## Boundaries and milestones
 
-Separate game-state acquisition, job decisions, rendering and configuration. Future rotation decisions must be independently testable, with low overhead and safe handling of missing state; avoid premature frameworks. Prototype code is not an engine and must not be interpreted as a recommendation. Review native pointer and UI structure compatibility after updates.
+Separate game-state acquisition, job decisions, rendering and configuration. Future rotation decisions must be independently testable, with low overhead and safe handling of missing state; avoid premature frameworks. The first engine uses simple priorities. Optimization remains pending. Review native pointer and UI structure compatibility after updates.
 
-1. Loadable foundation, settings, and actual Jolt hotbar highlight. **Current development candidate; physical feasibility and acceptance pending.**
-2. Acquire Red Mage state and basic rotation.
+1. Loadable foundation, settings, and actual Jolt hotbar highlight. Physical acceptance pending.
+2. Acquire Red Mage state and basic rotation. Preview 0.1.1.0 includes this and selected later features ahead of the first physical trial.
 3. Complete level-aware single-target, resource and burst logic.
 4. Predictions, melee readiness and oGCD priorities.
 5. In-game acceptance, performance verification and production release distribution. A testing-only custom repository was added early at the user’s request.

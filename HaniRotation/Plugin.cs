@@ -16,11 +16,11 @@ public sealed class Plugin : IDalamudPlugin
     private readonly HotbarPrototype hotbar;
     private readonly Configuration config;
 
-    public Plugin()
+    public Plugin(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client)
     {
         config = Pi.GetPluginConfig() as Configuration ?? new Configuration();
         settings = new SettingsWindow(config, () => Pi.SavePluginConfig(config));
-        hotbar = new HotbarPrototype(GameGui, config);
+        hotbar = new HotbarPrototype(GameGui, config, new CombatState(objects, targets, gauges, client));
         windows.AddWindow(settings);
         Commands.AddHandler("/hanirotation", new CommandInfo(OnCommand) { HelpMessage = "Open Hani Rotation settings." });
         Pi.UiBuilder.Draw += Draw;

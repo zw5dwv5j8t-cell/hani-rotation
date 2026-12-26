@@ -1,12 +1,11 @@
-# Milestone 1: Windows in-game acceptance
+# A few minutes as Red Mage
 
-Record Windows, FFXIV and Dalamud versions and any error messages or screenshots. This is a technical prototype; do not assess rotation quality.
+1. Open /xlplugins and install or update Hani Rotation to 0.1.1.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
+2. Stand a few steps away from a training dummy and target it. Press the green button. Watch for the suggestion to change during a cast. Try a different spell and see whether the next suggestion still makes sense.
+3. Blue marks Fleche or Contre Sixte when available. Use it between spells. Keep casting green while both mana bars fill.
+4. At level 50 or above, build at least 50 of both colors at a distance. Look for orange on Riposte. Walk close and follow green through the melee combo and any finishers you have unlocked.
+5. Clear your target. The highlights should disappear. Try /hanirotation to change colors or turn guidance off.
 
-- [ ] Add the development DLL location, load Hani Rotation and confirm no loading error; unload and reload it without errors.
-- [ ] Open settings from the plugin configuration button and `/hanirotation`; toggle enabled and confirm the window stays compact and usable.
-- [ ] Put original Jolt on a standard keyboard/mouse hotbar. Confirm the green outline appears around the correct button, without obscuring icon, keybind or cooldown. Test duplicate Jolt slots if used.
-- [ ] Move the hotbar and change its arrangement, size and UI scale; check alignment, visibility and behavior while hidden or switched. Report which layout and scale fail.
-- [ ] Change primary color and confirm the visible outline changes immediately. Change all colors, unload/reload or restart, and confirm the saved values persist; reset and confirm defaults. Secondary and melee colors have no prototype glow yet.
-- [ ] Disable the plugin in settings and confirm the outline disappears immediately; re-enable it. Unload the plugin and confirm the outline and command are removed and no artifacts remain.
+If anything looks wrong, a screenshot and the name of the last action help. Disable Hani Rotation through /xlplugins if it gets in the way.
 
-Do not approve the highlighting approach until the above checks pass on the actual client. Capture mismatches and steps to reproduce.
+Later checks include reload and saved colors, HUD layouts, scaling, and hotbar alignment.

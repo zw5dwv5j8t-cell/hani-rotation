@@ -8,15 +8,17 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace HaniRotation;
 
-// Read-only proof of concept: locate Jolt's actual hotbar slot and draw an overlay.
-internal sealed class HotbarPrototype(IGameGui gui, Configuration config)
+// Read-only proof of concept: locate recommended buttons and draw an overlay.
+internal sealed class HotbarPrototype(IGameGui gui, Configuration config, CombatState state)
 {
     private static readonly string[] Names = ["_ActionBar", "_ActionBar01", "_ActionBar02", "_ActionBar03", "_ActionBar04", "_ActionBar05", "_ActionBar06", "_ActionBar07", "_ActionBar08", "_ActionBar09"];
-    private const uint Jolt = 7503;
+
 
     public unsafe void Draw()
     {
         if (!config.Enabled) return;
+        var guide = state.Read();
+        if (guide.Primary == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
@@ -28,11 +30,13 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config)
             var id = bar->RaptureHotbarId;
             if (id >= bars->Hotbars.Length) continue;
             var slots = bar->ActionBarSlotVector.AsSpan();
-            var hotbar = bars->Hotbars[id];
+            ref var hotbar = ref bars->Hotbars[id];
             for (var i = 0; i < slots.Length && i < hotbar.Slots.Length; i++)
             {
-                var action = hotbar.Slots[i];
-                if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action || action.OriginalApparentActionId != Jolt) continue;
+                ref var action = ref hotbar.Slots[i];
+                if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
+                var button = Rotation.Button(action.CommandId);
+                if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach)) continue;
                 var icon = slots[i].Icon;
                 if (icon == null || !Visible(&icon->AtkResNode)) continue;
                 var node = icon->AtkResNode.ParentNode;
@@ -42,9 +46,9 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config)
                 var size = new Vector2(node->Width, node->Height) * bar->AtkUnitBase.Scale;
                 if (size.X <= 0 || size.Y <= 0) continue;
                 var draw = ImGui.GetForegroundDrawList();
-                var c = config.Primary;
+                var c = button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 for (var n = 4; n >= 1; n--) {
-                    var alpha = c.W * (0.12f + (4 - n) * 0.07f);
+                    var alpha = c.W * (0.12f + (4 - n) * 0.18f);
                     var color = ImGui.ColorConvertFloat4ToU32(new Vector4(c.X, c.Y, c.Z, alpha));
                     draw.AddRect(p - new Vector2(n), p + size + new Vector2(n), color, 5f, ImDrawFlags.None, 2f);
                 }

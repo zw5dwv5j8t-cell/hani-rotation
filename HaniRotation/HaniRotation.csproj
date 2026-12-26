@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.0</Version>
+    <Version>0.1.1.0</Version>
     <Author>Hani</Author>
     <Name>Hani Rotation</Name>
     <Punchline>Manual rotation guidance.</Punchline>
-    <Description>Development prototype: highlights Jolt for testing.</Description>
+    <Description>Red Mage single-target preview. Green suggests a main action, blue an ability, and orange a melee action out of range.</Description>
     <RepoUrl>https://github.com/zw5dwv5j8t-cell/hani-rotation</RepoUrl>
   </PropertyGroup>
 </Project>
