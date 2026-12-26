@@ -6,41 +6,119 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
     bool Fire, bool Stone, bool InRange, bool Swordplay, uint Combo, uint Jolt,
     uint Thunder, uint Aero, bool Fleche, bool Contre)
 {
+    public bool Pull { get; init; }
+    public bool Combat { get; init; }
+    public bool Weave { get; init; }
+    public bool Buffed { get; init; }
+    public bool Accelerated { get; init; }
+    public bool Swift { get; init; }
+    public bool Engagement { get; init; }
+    public int Charges { get; init; }
+    public float EmboldenIn { get; init; }
+    public float ManaficationIn { get; init; }
+    public float Vice { get; init; }
+    public float Prefulgence { get; init; }
+    public float FireTime { get; init; }
+    public float StoneTime { get; init; }
+    public float GrandTime { get; init; }
+
+    // Predict only deterministic effects. A cancelled cast drops the prediction next frame.
+    public Rotation Preview(uint cast) => Button(cast) switch
+    {
+        7503 => this with { Black = Black + 2, White = White + 2, Instant = true },
+        7505 => this with { Black = Black + 6, Instant = true },
+        7507 => this with { White = White + 6, Instant = true },
+        7510 => this with { Black = Black + 5, Fire = false, Instant = true },
+        7511 => this with { White = White + 5, Stone = false, Instant = true },
+        _ => this
+    };
+
     // Match the permanent hotbar button even when the game transforms its action.
     public static uint Button(uint id) => id switch
     {
         7524 or 37004 or 16530 or 25858 or 37006 => 7503,
         25855 or 7525 => 7505,
         25856 or 7526 => 7507,
-        7527 => 7504, 7528 => 7512, 7529 => 7516,
+        7527 or 45960 => 7504, 7528 or 45961 => 7512, 7529 or 45962 => 7516,
+        37005 => 7520, 37007 => 7521,
         _ => id
     };
 
+    private uint Ability(bool chain, bool ready)
+    {
+        bool burst = Level >= 58 && EmboldenIn <= 0 && !Buffed;
+        bool free = Level >= 60 && ManaficationIn <= 0 && !Swordplay && !chain && InRange;
+        if (Combat && Weave)
+        {
+            // After the opening pair, weave Swiftcast and Fleche before the burst pair.
+            // Gauge changes, skipped abilities or a different start naturally exit this priority.
+            if (Level >= 60 && burst && !chain && !Swordplay && Black > 0 && White > 0 && Black + White <= 12)
+            {
+                if (Swift && !Instant && !Accelerated) return 7561;
+                if (Instant) return Fleche ? 7517u : Contre ? 7519u : 0;
+            }
+            if (burst && Vice <= 0 && (Level < 60 || ready || ManaficationIn <= 0 || chain || Swordplay)) return 7520;
+            if (free && Prefulgence <= 0 && (Level < 100 || !ready || Black < 80 && White < 80)
+                && (Buffed || EmboldenIn > 12 || burst)) return 7521;
+        }
+        if (Level >= 100 && Prefulgence > 0 && (Buffed || EmboldenIn + 3 >= Prefulgence)) return 7521;
+        if (Level >= 92 && Vice > 0) return 7520;
+        if (Level >= 45 && Fleche) return 7517;
+        if (Level >= 56 && Contre) return 7519;
+        if (Level >= 40 && InRange && Engagement) return 16527;
+        if (Combat && Weave && !chain && !Instant && !ready && !Swordplay && !Accelerated && GrandTime <= 0)
+        {
+            if (Level >= 50 && Charges > 0 && (Charges >= 2 || Buffed || (!Fire && !Stone && EmboldenIn > 10))) return 7518;
+            if (Level >= 18 && Swift && !Fire && !Stone) return 7561;
+        }
+        return 0;
+    }
+
     public Guidance Decide()
     {
+        if (Level <= 0) return default;
         if (Level == 1) return new(7504, 0, 0);
-        uint secondary = Level >= 45 && Fleche ? 7517u : Level >= 56 && Contre ? 7519u : 0;
-        uint next = Combo switch
+        uint next = Button(Combo) switch
         {
-            7504 or 7527 when Level >= 35 => 7512,
-            7512 or 7528 when Level >= 50 => 7516,
+            7504 when Level >= 35 => 7512,
+            7512 when Level >= 50 => 7516,
             _ => 0
         };
-        if (Jolt is 16530 or 25858) return new(7503, secondary, 0);
-        if (Thunder == 7525 || Aero == 7526)
-            return new(Aero == 7526 && (Thunder != 7525 || White < Black || (Fire && !Stone)) ? 7507u : 7505u, secondary, 0);
-
+        bool finish = Level >= 68 && (Thunder == 7525 || Aero == 7526);
+        bool follow = Level >= 80 && Jolt is 16530 or 25858;
         int cost = Level >= 50 ? 50 : Level >= 35 ? 35 : 20;
-        if (next == 0 && (Swordplay || (Black >= cost && White >= cost))) next = 7504;
-        if (next != 0 && InRange) return new(next, secondary, 0);
+        bool ready = Black >= cost && White >= cost;
+        uint secondary = Ability(next != 0 || finish || follow, ready);
+        if (follow) return new(7503, secondary, 0);
+        if (finish)
+        {
+            bool holy = White < Black;
+            if (Fire != Stone && System.Math.Abs(White - Black) < 19) holy = Fire;
+            return new(Level >= 70 && Aero == 7526 && (Thunder != 7525 || holy) ? 7507u : 7505u, secondary, 0);
+        }
+
+        bool pool = Level >= 58 && Combat && !Buffed && EmboldenIn is > 0 and <= 12
+            && Black < 85 && White < 85;
+        if (next == 0 && (Swordplay || ready)) next = 7504;
+        bool spendInstant = (Instant || Accelerated) && !Swordplay && Combo == 0;
+        if (next != 0 && InRange && (next != 7504 || Swordplay || (!pool && !spendInstant)))
+            return new(next, secondary, 0);
 
         uint spell = 7503;
-        if (Instant && Level >= 4) spell = Level >= 10 && White < Black ? 7507u : 7505u;
+        if (Level >= 96 && GrandTime is > 0 and < 3 && Jolt == 37006) spell = 7503;
+        else if (Level >= 4 && (Instant || Accelerated || (Pull && !Fire && !Stone && !ready)))
+        {
+            bool aero = White < Black;
+            if (Accelerated && Fire != Stone && System.Math.Abs(Black - White) < 20) aero = Fire;
+            spell = Level >= 10 && aero ? 7507u : 7505u;
+        }
         else if (Jolt != 37006)
         {
-            if (Stone && Level >= 30 && (!Fire || White < Black)) spell = 7511;
-            else if (Fire && Level >= 26) spell = 7510;
+            bool preferStone = White < Black;
+            if (StoneTime is > 0 and < 6 || FireTime is > 0 and < 6) preferStone = StoneTime < FireTime;
+            if (Stone && Level >= 30 && (!Fire || preferStone) && White - Black < 25) spell = 7511;
+            else if (Fire && Level >= 26 && Black - White < 25) spell = 7510;
         }
-        return new(spell, secondary, next);
+        return new(spell, secondary, InRange ? 0 : next);
     }
 }

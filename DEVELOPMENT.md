@@ -28,3 +28,7 @@ Separate game-state acquisition, job decisions, rendering and configuration. Fut
 ## Verification
 
 Release build passed on CachyOS/Linux with local .NET 10 and matching downloaded Dalamud assemblies. SDK produced a DLL, manifest and ZIP; inspect them with `unzip -t` and manifest checks. `tests/ConfigurationCheck` exercises defaults and JSON round-trip using Newtonsoft.Json (set `DalamudHome` to a directory containing its DLL); it does not exercise Dalamud's real persistence service. Code review checks registration and matching disposal of draw/config callbacks, command and window registration; repeated in-game load/unload is still required. Visual placement, frame cost, game compatibility and actual persistence are not proven by a Linux build. Follow ACCEPTANCE.md before progressing.
+
+## Testing build 0.1.2.0
+
+Steps 3 and 4 now have a first implementation. Effective level gates, short-term mana pooling, proc expiry, instant casts and transformed actions drive the priority rules. The opener adapts [The Balance opener](https://www.thebalanceffxiv.com/jobs/casters/red-mage/openers/) to an untimed pull. Check actions against the [job guide](https://na.finalfantasyxiv.com/jobguide/redmage/). The engine projects common hardcasts and recomputes from live state each frame. It cannot predict random procs, party timing or downtime. Optimal damage and all sync boundaries remain unverified.

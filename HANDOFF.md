@@ -1,5 +1,5 @@
-# Hani Rotation preview 0.1.1.0
+# Hani Rotation 0.1.2.0
 
-Scope expanded before the first Windows trial. The testing feed on dev/milestone-1 now targets a playable single-target preview. CombatState reads game data, Rotation decides independently and HotbarPrototype draws the three colors. No automation or production release. SDK 15 Release build passed without warnings, ten simulated decisions and configuration JSON passed, and ZIP metadata and integrity passed.
+Testing only on dev/milestone-1 through the existing repo.json. Manual single-target guidance now uses effective level, adaptive opener, cast previews, cooldowns, proc expiry, melee variants and burst priorities. No production release or main branch observed. Release build clean, 33 simulated scenarios and configuration round trip passed. API 15 ZIP integrity and version checked.
 
-Pause for the training dummy trial in ACCEPTANCE.md. Windows loading, native target/range and combo reads, alignment, actual persistence and performance remain unverified. Advanced burst timing, optimized openers, full sync coverage and detailed prediction remain future work. Disable through /xlplugins if needed. Keep the existing feed URL and bump testing version for subsequent packages.
+Next run ACCEPTANCE.md on Windows. Verify actual highlight alignment, native reads, level sync, cooldown timing, recovery after deviations, performance and persistence. Priorities are heuristics. Disable via /xlplugins if needed. Previous 0.1.1.0 archive retained. Bump testing version for subsequent updates.

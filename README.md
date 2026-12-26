@@ -1,6 +1,6 @@
 # Hani Rotation
 
-Red Mage single-target preview 0.1.1.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
+Red Mage single-target preview 0.1.2.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
 
 ## Install the testing build from Dalamud
 
