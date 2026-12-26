@@ -17,7 +17,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
     public unsafe void Draw()
     {
         if (!config.Enabled) return;
-        var guide = state.Read();
+        var guide = state.Read(config.Aoe);
         if (guide.Primary == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();

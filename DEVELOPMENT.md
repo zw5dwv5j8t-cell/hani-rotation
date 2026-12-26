@@ -17,7 +17,7 @@ Separate game-state acquisition, job decisions, rendering and configuration. Fut
 3. Complete level-aware single-target, resource and burst logic.
 4. Predictions, melee readiness and oGCD priorities.
 5. In-game acceptance, performance verification and production release distribution. A testing-only custom repository was added early at the user’s request.
-6. Manual single-target/AoE switching only after physical single-target validation.
+6. Manual single-target/AoE switching moved ahead of physical validation at owner request in 0.1.3.0. No automatic enemy counting.
 
 ## Research and provenance (2026-12-26)
 

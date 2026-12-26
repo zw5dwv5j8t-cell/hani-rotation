@@ -6,6 +6,9 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
     bool Fire, bool Stone, bool InRange, bool Swordplay, uint Combo, uint Jolt,
     uint Thunder, uint Aero, bool Fleche, bool Contre)
 {
+    public bool Aoe { get; init; }
+    public bool MoulinetRange { get; init; }
+    private bool Groups => Aoe && Level >= 15;
     public bool Pull { get; init; }
     public bool Combat { get; init; }
     public bool Weave { get; init; }
@@ -25,6 +28,9 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
     // Predict only deterministic effects. A cancelled cast drops the prediction next frame.
     public Rotation Preview(uint cast) => Button(cast) switch
     {
+        16524 => this with { Black = Black + 7, Instant = true },
+        16525 => this with { White = White + 7, Instant = true },
+        7509 => this with { Black = Black + 3, White = White + 3, Instant = true },
         7503 => this with { Black = Black + 2, White = White + 2, Instant = true },
         7505 => this with { Black = Black + 6, Instant = true },
         7507 => this with { White = White + 6, Instant = true },
@@ -36,6 +42,8 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
     // Match the permanent hotbar button even when the game transforms its action.
     public static uint Button(uint id) => id switch
     {
+        16526 => 7509,
+        7530 or 37002 or 37003 => 7513,
         7524 or 37004 or 16530 or 25858 or 37006 => 7503,
         25855 or 7525 => 7505,
         25856 or 7526 => 7507,
@@ -47,12 +55,12 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
     private uint Ability(bool chain, bool ready)
     {
         bool burst = Level >= 58 && EmboldenIn <= 0 && !Buffed;
-        bool free = Level >= 60 && ManaficationIn <= 0 && !Swordplay && !chain && InRange;
+        bool free = Level >= 60 && ManaficationIn <= 0 && !Swordplay && !chain && (Groups ? MoulinetRange : InRange);
         if (Combat && Weave)
         {
             // After the opening pair, weave Swiftcast and Fleche before the burst pair.
             // Gauge changes, skipped abilities or a different start naturally exit this priority.
-            if (Level >= 60 && burst && !chain && !Swordplay && Black > 0 && White > 0 && Black + White <= 12)
+            if (!Groups && Level >= 60 && burst && !chain && !Swordplay && Black > 0 && White > 0 && Black + White <= 12)
             {
                 if (Swift && !Instant && !Accelerated) return 7561;
                 if (Instant) return Fleche ? 7517u : Contre ? 7519u : 0;
@@ -63,12 +71,13 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
         }
         if (Level >= 100 && Prefulgence > 0 && (Buffed || EmboldenIn + 3 >= Prefulgence)) return 7521;
         if (Level >= 92 && Vice > 0) return 7520;
+        if (Groups && Level >= 56 && Contre) return 7519;
         if (Level >= 45 && Fleche) return 7517;
         if (Level >= 56 && Contre) return 7519;
         if (Level >= 40 && InRange && Engagement) return 16527;
         if (Combat && Weave && !chain && !Instant && !ready && !Swordplay && !Accelerated && GrandTime <= 0)
         {
-            if (Level >= 50 && Charges > 0 && (Charges >= 2 || Buffed || (!Fire && !Stone && EmboldenIn > 10))) return 7518;
+            if (Level >= 50 && Charges > 0 && (Groups || Charges >= 2 || Buffed || (!Fire && !Stone && EmboldenIn > 10))) return 7518;
             if (Level >= 18 && Swift && !Fire && !Stone) return 7561;
         }
         return 0;
@@ -82,27 +91,40 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
         {
             7504 when Level >= 35 => 7512,
             7512 when Level >= 50 => 7516,
+            7513 when Level >= 52 && Combo is 7530 or 37002 => 7513,
             _ => 0
         };
         bool finish = Level >= 68 && (Thunder == 7525 || Aero == 7526);
         bool follow = Level >= 80 && Jolt is 16530 or 25858;
         int cost = Level >= 50 ? 50 : Level >= 35 ? 35 : 20;
-        bool ready = Black >= cost && White >= cost;
+        bool ready = (!Groups || Level >= 52) && Black >= cost && White >= cost;
         uint secondary = Ability(next != 0 || finish || follow, ready);
-        if (follow) return new(7503, secondary, 0);
+        if (follow) return new(Groups ? 7509u : 7503u, secondary, 0);
         if (finish)
         {
             bool holy = White < Black;
             if (Fire != Stone && System.Math.Abs(White - Black) < 19) holy = Fire;
-            return new(Level >= 70 && Aero == 7526 && (Thunder != 7525 || holy) ? 7507u : 7505u, secondary, 0);
+            bool useHoly = Level >= 70 && Aero == 7526 && (Thunder != 7525 || holy);
+            if (Groups) return new(useHoly ? 16525u : 16524u, secondary, 0);
+            return new(useHoly ? 7507u : 7505u, secondary, 0);
         }
 
         bool pool = Level >= 58 && Combat && !Buffed && EmboldenIn is > 0 and <= 12
             && Black < 85 && White < 85;
-        if (next == 0 && (Swordplay || ready)) next = 7504;
+        // Finish an existing chain even when the player switches mode midway.
+        bool continuing = next != 0;
+        if (!continuing && (Swordplay || ready)) next = Groups ? 7513u : 7504u;
+        bool close = next == 7513 ? MoulinetRange : InRange;
         bool spendInstant = (Instant || Accelerated) && !Swordplay && Combo == 0;
-        if (next != 0 && InRange && (next != 7504 || Swordplay || (!pool && !spendInstant)))
+        if (next != 0 && close && (continuing || Swordplay || (!pool && !spendInstant)))
             return new(next, secondary, 0);
+
+        if (Groups)
+        {
+            uint area = Level < 18 ? 7503u : Level >= 22 && White < Black ? 16525u : 16524u;
+            if (Instant || Accelerated || Jolt == 37006) area = 7509;
+            return new(area, secondary, close ? 0 : next);
+        }
 
         uint spell = 7503;
         if (Level >= 96 && GrandTime is > 0 and < 3 && Jolt == 37006) spell = 7503;
@@ -119,6 +141,6 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
             if (Stone && Level >= 30 && (!Fire || preferStone) && White - Black < 25) spell = 7511;
             else if (Fire && Level >= 26 && Black - White < 25) spell = 7510;
         }
-        return new(spell, secondary, InRange ? 0 : next);
+        return new(spell, secondary, close ? 0 : next);
     }
 }

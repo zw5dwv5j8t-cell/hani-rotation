@@ -9,6 +9,7 @@ public sealed class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public bool Enabled { get; set; } = true;
+    public bool Aoe { get; set; }
     public Vector4 Primary { get; set; } = DefaultPrimary;
     public Vector4 Secondary { get; set; } = DefaultSecondary;
     public Vector4 Melee { get; set; } = DefaultMelee;

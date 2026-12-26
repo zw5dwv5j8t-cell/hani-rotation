@@ -1,6 +1,8 @@
 # Hani Rotation
 
-Red Mage single-target preview 0.1.2.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
+Red Mage single-target and AoE preview 0.1.3.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
+
+Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. Keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 
 ## Install the testing build from Dalamud
 

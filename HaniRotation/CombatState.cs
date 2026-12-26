@@ -8,7 +8,7 @@ namespace HaniRotation;
 
 internal sealed class CombatState(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player)
 {
-    public unsafe Guidance Read()
+    public unsafe Guidance Read(bool aoe)
     {
         var p = objects.LocalPlayer;
         var t = targets.Target;
@@ -45,6 +45,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             am->GetAdjustedActionId(7503), am->GetAdjustedActionId(7505), am->GetAdjustedActionId(7507),
             level >= 45 && Remaining(7517) == 0, level >= 56 && Remaining(7519) == 0)
         {
+            Aoe = aoe, MoulinetRange = level >= 52 && ActionManager.GetActionInRangeOrLoS(7513, (GameObject*)p.Address, enemy) == 0,
             Combat = combat, Pull = !combat && !p.IsCasting,
             Weave = !p.IsCasting && Remaining(7503) >= 0.65f,
             Buffed = buff, Accelerated = accel, FireTime = fire, StoneTime = stone,

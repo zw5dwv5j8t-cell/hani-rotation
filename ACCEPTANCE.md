@@ -1,10 +1,12 @@
 # A few minutes as Red Mage
 
-1. Open /xlplugins and install or update Hani Rotation to 0.1.2.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
+1. Open /xlplugins and install or update Hani Rotation to 0.1.3.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
 2. Stand a few steps away from a training dummy and target it. Press the green button. Watch for the suggestion to change during a cast. Try a different spell and see whether the next suggestion still makes sense.
 3. Blue marks abilities to use between spells. Keep Swiftcast, Fleche, Contre Sixte, Engagement, Acceleration, Embolden and Manafication visible if unlocked. Keep casting green while both mana bars fill.
 4. At level 50 or above, build at least 50 of both colors at a distance. Look for orange on Riposte. Walk close and follow green through the melee combo and any finishers you have unlocked.
 5. Clear your target. The highlights should disappear. Try /hanirotation to change colors or turn guidance off.
+
+6. Open /hanirotation and choose AoE (groups). At level 22+, look for Verthunder II or Veraero II followed by Scatter or Impact. At level 52+, build 50 of both colors, face the group and try Moulinet three times. Switch back to Single Target for a boss. Check that the selected mode survives a reload.
 
 If anything looks wrong, a screenshot and the name of the last action help. Disable Hani Rotation through /xlplugins if it gets in the way.
 
