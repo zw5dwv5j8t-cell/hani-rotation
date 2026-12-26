@@ -6,7 +6,7 @@ Open /hanirotation and select Single Target for a boss or AoE (groups) for packs
 
 ## Install the testing build from Dalamud
 
-1. Open Dalamud Settings → Experimental → Custom Plugin Repositories. Add `https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/dev/milestone-1/repo.json`, enable the entry, and save.
+1. Open Dalamud Settings → Experimental → Custom Plugin Repositories. Add `https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repo.json`, enable the entry, and save.
 2. In Experimental, enable **Get plugin testing builds**. Open `/xlplugins`, find Hani Rotation and install it. This is a testing-only entry, not a production release.
 3. Follow [the test checklist](ACCEPTANCE.md). The repository URL stays the same for future test updates; each update must have a higher version and a matching new package.
 
