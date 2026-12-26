@@ -1,0 +1,10 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Author>Hani</Author>
+    <Name>Hani Rotation</Name>
+    <Punchline>Manual rotation guidance.</Punchline>
+    <Description>Development prototype: highlights Jolt for testing.</Description>
+    <RepoUrl>https://github.com/zw5dwv5j8t-cell/hani-rotation</RepoUrl>
+  </PropertyGroup>
+</Project>

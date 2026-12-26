@@ -1,0 +1,40 @@
+using Dalamud.Game.Command;
+using Dalamud.IoC;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using Dalamud.Interface.Windowing;
+
+namespace HaniRotation;
+
+public sealed class Plugin : IDalamudPlugin
+{
+    [PluginService] private static IDalamudPluginInterface Pi { get; set; } = null!;
+    [PluginService] private static ICommandManager Commands { get; set; } = null!;
+    [PluginService] private static IGameGui GameGui { get; set; } = null!;
+    private readonly WindowSystem windows = new("HaniRotation");
+    private readonly SettingsWindow settings;
+    private readonly HotbarPrototype hotbar;
+    private readonly Configuration config;
+
+    public Plugin()
+    {
+        config = Pi.GetPluginConfig() as Configuration ?? new Configuration();
+        settings = new SettingsWindow(config, () => Pi.SavePluginConfig(config));
+        hotbar = new HotbarPrototype(GameGui, config);
+        windows.AddWindow(settings);
+        Commands.AddHandler("/hanirotation", new CommandInfo(OnCommand) { HelpMessage = "Open Hani Rotation settings." });
+        Pi.UiBuilder.Draw += Draw;
+        Pi.UiBuilder.OpenConfigUi += OpenSettings;
+    }
+
+    private void OnCommand(string command, string args) => settings.Toggle();
+    private void OpenSettings() => settings.IsOpen = true;
+    private void Draw() { hotbar.Draw(); windows.Draw(); }
+    public void Dispose()
+    {
+        Pi.UiBuilder.Draw -= Draw;
+        Pi.UiBuilder.OpenConfigUi -= OpenSettings;
+        Commands.RemoveHandler("/hanirotation");
+        windows.RemoveAllWindows();
+    }
+}
