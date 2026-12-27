@@ -9,6 +9,7 @@ internal static class Program
 {
     private static void Main()
     {
+        CasterChecks.Run();
         var settings = JsonConvert.DeserializeObject<Configuration>("{\"Pulse\":false}")!;
         if ((settings.SizePercent, settings.BorderPixels, settings.GlowPercent) != (100, 2, 75))
             throw new Exception("Legacy slider defaults failed");

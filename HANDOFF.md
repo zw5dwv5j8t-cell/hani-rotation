@@ -1,4 +1,10 @@
-# Hani Rotation 0.1.6.0
+# Hani Rotation 0.2.0.0
+
+Testing branch only, same /testing/repo.json. No main branch observed. Automatic job detection uses the current job and a hostile spell specific to that job. Settings show the detected name. Unsupported jobs return no guidance. Red Mage retains its previous rotation. Black Mage, Summoner and Pictomancer use basic current-state priorities, shared manual AoE and shared appearance. No automated input.
+
+Release build clean. 39 new caster decisions, job probes, transformed buttons, 54 existing rotation scenarios, configuration, geometry and API 15 ZIP checks passed. Windows and live gauge timing remain untested. Next run ACCEPTANCE.md, especially pet detection, action replacements, synced levels and switching jobs. Disable in /xlplugins if needed. Previous 0.1.6.0 archive retained.
+
+## Earlier testing history
 
 Testing only on testing through the existing repo.json. Manual AoE mode added before first Windows trial at owner request. Single Target is the default. Settings save mode immediately and collapse color controls. Includes level-aware ranged AoE, Moulinet, finishers, area damage priority and combo continuation across switches. Below 15 guidance falls back to single target. No automatic targeting or casting.
 

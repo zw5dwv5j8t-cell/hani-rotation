@@ -1,8 +1,16 @@
 # Hani Rotation
 
-Red Mage single-target and AoE preview 0.1.6.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
+Caster testing build 0.2.0.0 automatically detects Red Mage, Black Mage, Summoner and Pictomancer. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
 
-Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. Keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
+Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. On Red Mage, keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
+
+## What to try
+
+Open /hanirotation to see the detected job. All four jobs share mode and appearance settings. Use visible standard keyboard hotbars with direct actions. The three new rotations follow current combat state and effective level. They do not predict cast completion, plan raid burst windows or check every quest unlock.
+
+- Black Mage follows fire and ice, MP, Thunder, Polyglot, Paradox and Flare Star. Keep Fire and Blizzard available for their transformed spells.
+- Summoner follows Carbuncle, trance, elemental summons, attunements and Aetherflow. Keep Gemshine, Precious Brilliance and Astral Flow visible when unlocked. Crimson Cyclone moves you toward the enemy. Check your landing spot before pressing it.
+- Pictomancer suggests motifs, muses, hammer attacks, palette swaps and paint spenders. Target an enemy to see motif suggestions even before combat.
 
 ## Install the testing build from Dalamud
 

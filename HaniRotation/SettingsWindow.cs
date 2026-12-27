@@ -8,12 +8,14 @@ namespace HaniRotation;
 internal sealed class SettingsWindow : Window
 {
     private readonly Configuration config;
+    private readonly Func<string> job;
     private readonly Action save;
     private readonly Func<bool> openUpdates;
     private readonly string version = $"v{typeof(Plugin).Assembly.GetName().Version}";
     private bool updateFailed;
-    public SettingsWindow(Configuration config, Action save, Func<bool> openUpdates) : base("Hani Rotation###HaniRotationSettings")
+    public SettingsWindow(Configuration config, Func<string> job, Action save, Func<bool> openUpdates) : base("Hani Rotation###HaniRotationSettings")
     {
+        this.job = job;
         this.config = config; this.save = save; this.openUpdates = openUpdates;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(340, 140), MaximumSize = new Vector2(650, 700) };
         Flags = ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize;
@@ -24,7 +26,7 @@ internal sealed class SettingsWindow : Window
         if (ImGui.Checkbox("Show hotbar highlights", ref enabled)) { config.Enabled = enabled; save(); }
         ImGui.Spacing();
         ImGui.Separator();
-        ImGui.TextUnformatted("Rotation");
+        ImGui.TextUnformatted($"Auto-detect · {job()}");
         if (ImGui.RadioButton("Single Target", !config.Aoe) && config.Aoe) { config.Aoe = false; save(); }
         ImGui.SameLine();
         if (ImGui.RadioButton("AoE (groups)", config.Aoe) && !config.Aoe) { config.Aoe = true; save(); }
