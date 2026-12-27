@@ -1,12 +1,13 @@
 // Public ingestion only. No account IDs, arbitrary text, headers or client timestamps in D1.
 const jobs = new Set([19,20,21,22,23,24,25,27,28,30,31,32,33,34,35,37,38,39,40,41,42]);
-const limits = {job:42, level:100, aoe:1, reason:2, action:100000, secondary:100000,
+const limits = {job:42, level:100, aoe:1, reason:3, action:100000, secondary:100000,
   previous:100000, recovery:100000, ms:600000, distance:100, recast:600000,
   status:65535, gauge:10000, mp:10000};
 export function valid(x) {
   return x && typeof x === 'object' && Object.keys(x).length === Object.keys(limits).length + 2 &&
     typeof x.version === 'string' && /^\d{1,3}(\.\d{1,3}){3}$/.test(x.version) &&
-    jobs.has(x.job) && x.level && x.reason && x.action && x.ms >= 1500 &&
+    jobs.has(x.job) && x.level && x.reason && x.ms >= 1500 &&
+    (x.reason === 3 ? x.action === 0 && x.secondary === 0 && x.status === 0 && x.recast === 0 : x.action > 0) &&
     Object.entries(limits).every(([k,max]) => Number.isInteger(x[k]) && x[k]>=0 && x[k]<=max) &&
     Array.isArray(x.buffs) && x.buffs.length<=16 && x.buffs.every(n=>Number.isInteger(n)&&n>0&&n<=65535);
 }

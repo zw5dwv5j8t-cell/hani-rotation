@@ -23,9 +23,9 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         long now = System.Environment.TickCount64;
         bool combat = state.InCombat;
         reportPick = guide == default ? state.Attempt : guide;
-        bool eligible = combat && !suppressed && reportPick != default;
-        int reason = !eligible || visible != 0 ? 0 : guide == default ? 1 : 2;
-        reports.Observe(now, eligible ? state.Job : JobId.None, config.Aoe, reason, visible, reason == 0 ? null : Capture);
+        bool eligible = combat && !suppressed && state.ReportTarget != 0;
+        int reason = GapReports.Reason(eligible, visible, reportPick != default, guide != default);
+        reports.Observe(now, eligible ? state.Job : JobId.None, config.Aoe, reason, visible, reason == 0 ? null : Capture, eligible ? state.ReportTarget : 0);
         reports.Pump(now, combat);
     }
 
@@ -46,7 +46,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
             state.Diagnostic = guide != default ? "Waiting for hotbar" :
                 hadDamage ? "Shield takes priority" :
                 state.Attempt == default ? state.Pause : $"Blocked · {state.Attempt.Primary} / {state.Attempt.Secondary}";
-            if (!hadDamage && state.Attempt != default) state.LastGap = state.Diagnostic;
+            if (!hadDamage && state.ReportTarget != 0 && heal.Action == 0 && warning.Action == 0) state.LastGap = state.Diagnostic;
         }
         else state.LastGap = "";
         bool suppressed = (hadDamage && guide == default) || heal.Action != 0 || warning.Action != 0;

@@ -1,8 +1,9 @@
 # Optional damage gap reports
 
 Under /hanirotation → Diagnostics, each player can opt in. No login is required.
-The plugin watches for 1.5 seconds of blocked or unmatched damage prompts in combat.
-It skips inactive rotations, healing and mitigation prompts, and frames with no selected action.
+The plugin watches for 1.5 seconds of missing, blocked or unmatched damage prompts in combat.
+It skips inactive rotations, intentional pauses, healing and mitigation prompts, and invalid targets.
+Changing enemies resets the timer. Target IDs stay in memory and are never uploaded.
 The last incident and up to 50 pending samples live in memory only. Disabling reporting
 clears this queue. Unloading the plugin loses unsent samples. Uploads start outside combat,
 with a minute between retries. A lost acknowledgement can increase the incident count.
@@ -19,7 +20,7 @@ D1 groups by UTC day, version, job, level, mode, reason and action. The longest 
 contains previous and recovery recommendations (zero when unknown), secondary action,
 duration and sampled recast in ms, estimated distance in yalms, action status, MP,
 up to 16 player status IDs and one job resource where available (see CombatState.Capture).
-Reason 1 means blocked, 2 means no matching visible slot. No public read route exists.
+Reason 1 means blocked, 2 means no matching visible slot, 3 means the rotation returned no action. No public read route exists.
 Use the authenticated D1 console to review reports.
 
 ```sql

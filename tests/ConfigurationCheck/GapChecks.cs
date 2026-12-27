@@ -22,6 +22,11 @@ internal static class GapChecks
     {
         static void Check(bool ok) { if (!ok) throw new Exception("Gap check failed"); }
         Check(!new Configuration().AutoReport);
+        Check(GapReports.Reason(false,0,false,false)==0);
+        Check(GapReports.Reason(true,0,false,false)==3);
+        Check(GapReports.Reason(true,0,true,false)==1);
+        Check(GapReports.Reason(true,0,true,true)==2);
+        Check(GapReports.Reason(true,11,true,true)==0);
         int jobs = 0;
         foreach (var job in Enum.GetValues<JobId>())
         {
@@ -55,6 +60,18 @@ internal static class GapChecks
             }
             r.Clear();
             Check(r.Pending == 0 && r.Last == null);
+            GapReport Empty(int reason, uint prev) => Capture(reason,prev) with { action=0, status=0, recast=0 };
+            r.Observe(0,job,false,3,0,Empty,10);
+            r.Observe(800,job,false,3,0,Empty,10);
+            r.Observe(900,job,false,3,0,Empty,20);
+            r.Observe(1700,job,false,3,0,Empty,20);
+            r.Observe(1800,JobId.None,false,0,0,null);
+            Check(r.Pending == 0);
+            r.Observe(1900,job,false,3,0,Empty,20);
+            r.Observe(2700,job,false,3,0,Empty,20);
+            r.Observe(3400,job,false,3,0,Empty,20);
+            r.Observe(3500,JobId.None,false,0,0,null);
+            Check(r.Pending == 1 && r.Last is { reason:3, action:0, ms:1500, recovery:0 });
         }
         Check(jobs == 21);
         Console.WriteLine("Gap checks passed for 21 jobs, consent default, threshold, recovery, combat hold, retry and clearing.");

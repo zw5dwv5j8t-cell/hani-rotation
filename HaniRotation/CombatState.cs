@@ -31,7 +31,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         var t = targets.Target;
         var am = ActionManager.Instance();
         uint button = pick.Primary != 0 ? pick.Primary : pick.Secondary != 0 ? pick.Secondary : pick.Approach;
-        uint id = am->GetAdjustedActionId(button);
+        uint id = button == 0 ? 0u : am->GetAdjustedActionId(button);
         var buffs = new System.Collections.Generic.List<uint>(16);
         foreach (var effect in p.StatusList)
         {
@@ -123,10 +123,21 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             Check(guide.Approach, false));
     }
 
+    // Only used locally to delimit gaps. Never included in GapReport.
+    public ulong ReportTarget { get; private set; }
+
+    private Guidance IntentionalPause()
+    {
+        ReportTarget = 0;
+        Pause = "Rotation paused";
+        return default;
+    }
+
     private unsafe Guidance Select(bool aoe, out uint viperCombo, out bool dancing)
     {
         viperCombo = 0;
         dancing = false;
+        ReportTarget = 0;
         Pause = "Inactive";
         var p = objects.LocalPlayer;
         var t = targets.Target;
@@ -136,13 +147,16 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         var am = ActionManager.Instance();
         if (am == null) return default;
         int level = player.EffectiveLevel;
+        if (level > 0 && t != null && t.IsTargetable && !t.IsDead && t.Address != 0 &&
+            ActionManager.CanUseActionOnTarget(probe, (GameObject*)t.Address))
+            ReportTarget = t.GameObjectId;
         // Only a dance already in progress can bypass the hostile target gate.
         if (job == JobId.Dancer && gauges.Get<DNCGauge>() is { IsDancing: true } dance)
         {
             bool technical = am->GetAdjustedActionId(15998) is 16004 or >= 16193 and <= 16196;
             foreach (var status in p.StatusList)
             {
-                if (status.StatusId == 1827) return default;
+                if (status.StatusId == 1827) return IntentionalPause();
                 if (status.StatusId == 1819) technical = true;
             }
             dancing = true;
@@ -153,9 +167,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             }.Decide();
         }
         Pause = "No valid enemy";
-        if (t == null || !t.IsTargetable || t.IsDead || t.Address == 0 ||
-            !ActionManager.CanUseActionOnTarget(probe, (GameObject*)t.Address)) return default;
-        Pause = "Rotation paused";
+        if (t == null || ReportTarget == 0) return default;
+        Pause = "No recommendation";
         var enemy = (GameObject*)t.Address;
         bool skipTool = skipped.Count != 0;
         bool combat = (p.StatusFlags & StatusFlags.InCombat) != 0;
@@ -200,7 +213,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                         gauges.Get<SCHGauge>().Aetherflow == 0 && CanWeave(166));
                 if (job == JobId.Astrologian)
                 {
-                    if (Has(848) || Has(2283)) return default;
+                    if (Has(848) || Has(2283)) return IntentionalPause();
                     return healer.Astrologian(Has(3893) && CanWeave(37029), !Has(3893) && CanWeave(16552),
                         am->GetAdjustedActionId(37022) == 7444 && CanWeave(7444));
                 }
@@ -209,13 +222,14 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 uint phlegma = am->GetAdjustedActionId(24289);
                 bool close = !skipTool && level >= 26 && (am->GetCurrentCharges(phlegma) > 0 || Remaining(phlegma) == 0) &&
                     ActionManager.GetActionInRangeOrLoS(phlegma, (GameObject*)p.Address, enemy) == 0;
-                return healer.Sage(sage.Eukrasia, close, sage.Addersting > 0, CanWeave(37033));
+                var result = healer.Sage(sage.Eukrasia, close, sage.Addersting > 0, CanWeave(37033));
+                return sage.Eukrasia && result == default ? IntentionalPause() : result;
             }
 
             var tank = new Tank(level, aoe, combo);
             if (job == JobId.Paladin)
             {
-                if (Has(1175)) return default; // Do not break Passage of Arms.
+                if (Has(1175)) return IntentionalPause(); // Do not break Passage of Arms.
                 bool blades = Has(3019) || am->GetAdjustedActionId(16459) is >= 25748 and <= 25750;
                 uint skill = Has(3831) && CanWeave(36922) ? 36922u :
                     CanWeave(20) ? 20u : CanWeave(7383) ? 7383u :
@@ -297,7 +311,9 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     uint skill = CanWeave(2258) ? 2258u : CanWeave(2248) ? 2248u :
                         CanWeave(2246) ? 2246u :
                         melee.CanBunshin(nin.Ninki, Has(2723)) && CanWeave(16493) ? 16493u : nin.Ninki >= 50 && CanWeave(spender) ? spender : 0;
-                    return melee.Ninja(nin.Kazematoi, Has(496) || Has(1186), Has(2690), Has(2723), skill);
+                    bool signs = Has(496) || Has(1186);
+                    if (signs) return IntentionalPause();
+                    return melee.Ninja(nin.Kazematoi, signs, Has(2690), Has(2723), skill);
                 }
                 if (job == JobId.Samurai)
                 {
@@ -349,6 +365,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             {
                 var dnc = gauges.Get<DNCGauge>();
                 bool improvising = Has(1827);
+                if (improvising) return IntentionalPause();
                 return new Dancer(level, aoe, combo, dnc.Esprit, dnc.Feathers)
                 {
                     StandardReady = !skipped.Contains(15997) && Remaining(15997) == 0,
@@ -390,7 +407,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (job == JobId.Machinist)
             {
                 var mch = gauges.Get<MCHGauge>();
-                if (Has(1205)) return default; // Do not suggest breaking Flamethrower.
+                if (Has(1205)) return IntentionalPause(); // Do not suggest breaking Flamethrower.
                 uint tool = aoe && level >= 72 ? 16499u : 16498u;
                 return new Machinist(level, aoe, combo, mch.Heat, mch.Battery)
                 {

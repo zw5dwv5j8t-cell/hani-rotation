@@ -63,7 +63,7 @@ internal sealed class SettingsWindow : Window
             {
                 ImGui.TextUnformatted($"This session · Pending {reports.Pending} · Sent {reports.Sent}");
                 if (reports.Last is { } gap)
-                    ImGui.TextUnformatted($"Last gap · {Jobs.Name((JobId)gap.job)} · {gap.action} · {gap.ms} ms");
+                    ImGui.TextUnformatted($"Last gap · {Jobs.Name((JobId)gap.job)} · {(gap.reason == 3 ? "No recommendation" : gap.action.ToString())} · {gap.ms} ms");
                 ImGui.TextDisabled("Turning off clears pending reports.");
             }
         }

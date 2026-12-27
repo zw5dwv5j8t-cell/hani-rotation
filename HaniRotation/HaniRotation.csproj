@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.8.0.4</Version>
+    <Version>0.8.0.5</Version>
     <Author>Hani</Author>
     <Name>Hani Rotation</Name>
     <Punchline>Manual rotation guidance.</Punchline>

@@ -28,6 +28,7 @@ internal sealed class GapReports : IDisposable
     private enum Result { Sent, Retry, Invalid }
     private Task<Result>? sending;
     private long next, start, last;
+    private ulong lastTarget;
     private uint previous;
     private JobId job;
     private bool aoe, tracking;
@@ -36,14 +37,18 @@ internal sealed class GapReports : IDisposable
     public int Sent { get; private set; }
     public GapReport? Last { get; private set; }
 
+    internal static int Reason(bool eligible, uint visible, bool hasPick, bool hasGuide) =>
+        !eligible || visible != 0 ? 0 : !hasPick ? 3 : !hasGuide ? 1 : 2;
+
     public void Observe(long now, JobId current, bool groups, int reason, uint visible,
-        Func<int,uint,GapReport>? capture)
+        Func<int,uint,GapReport>? capture, ulong target = 0)
     {
-        if (job != current || aoe != groups || now-last > 1000)
+        if (lastTarget != target || job != current || aoe != groups || now-last > 1000)
         {
             Finish(last, 0);
             previous = 0;
         }
+        lastTarget = target;
         job = current;
         aoe = groups;
         last = now;
