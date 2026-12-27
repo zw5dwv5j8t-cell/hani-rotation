@@ -10,4 +10,5 @@
   <ItemGroup><Compile Include="../../HaniRotation/UpdateCheck.cs" Link="UpdateCheck.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../HaniRotation/Healing.cs" Link="Healing.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../HaniRotation/Mitigation.cs" /><Compile Include="../../HaniRotation/Raidwides.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../HaniRotation/GapReports.cs" /></ItemGroup>
 </Project>

@@ -1,0 +1,34 @@
+// Public ingestion only. No account IDs, arbitrary text, headers or client timestamps in D1.
+const jobs = new Set([19,20,21,22,23,24,25,27,28,30,31,32,33,34,35,37,38,39,40,41,42]);
+const limits = {job:42, level:100, aoe:1, reason:2, action:100000, secondary:100000,
+  previous:100000, recovery:100000, ms:600000, distance:100, recast:600000,
+  status:65535, gauge:10000, mp:10000};
+export function valid(x) {
+  return x && typeof x === 'object' && Object.keys(x).length === Object.keys(limits).length + 2 &&
+    typeof x.version === 'string' && /^\d{1,3}(\.\d{1,3}){3}$/.test(x.version) &&
+    jobs.has(x.job) && x.level && x.reason && x.action && x.ms >= 1500 &&
+    Object.entries(limits).every(([k,max]) => Number.isInteger(x[k]) && x[k]>=0 && x[k]<=max) &&
+    Array.isArray(x.buffs) && x.buffs.length<=16 && x.buffs.every(n=>Number.isInteger(n)&&n>0&&n<=65535);
+}
+const reply = status => new Response(null,{status});
+export default {
+  async fetch(request,env) {
+    if (new URL(request.url).pathname !== '/v1/gap') return reply(404);
+    if (request.method !== 'POST') return reply(405);
+    if (!/^application\/json(;|$)/i.test(request.headers.get('content-type') || '')) return reply(415);
+    const length = Number(request.headers.get('content-length'));
+    if (!(length>0 && length<=1024) || request.headers.has('content-encoding')) return reply(413);
+    if (!(await env.LIMIT.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'})).success) return reply(429);
+    const x = await request.json().catch(()=>null);
+    if (!valid(x)) return reply(400);
+    await env.DB.prepare(`INSERT INTO gaps VALUES(date('now'),?,?,?,?,?,?,1,?,?)
+      ON CONFLICT DO UPDATE SET count=count+1,
+      sample=CASE WHEN excluded.longest_ms>=longest_ms THEN excluded.sample ELSE sample END,
+      longest_ms=max(longest_ms,excluded.longest_ms)`)
+      .bind(x.version,x.job,x.level,x.aoe,x.reason,x.action,x.ms,JSON.stringify(x)).run();
+    return reply(204);
+  },
+  async scheduled(event,env) {
+    await env.DB.prepare("DELETE FROM gaps WHERE day <= date('now','-30 days')").run();
+  }
+};

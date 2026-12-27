@@ -23,6 +23,50 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
     public Guidance Attempt { get; private set; }
     private readonly System.Collections.Generic.HashSet<uint> skipped = new();
 
+    public bool InCombat => objects.LocalPlayer is { } p && (p.StatusFlags & StatusFlags.InCombat) != 0;
+
+    public unsafe GapReport Capture(int reason, uint previous, bool aoe, Guidance pick)
+    {
+        var p = objects.LocalPlayer!;
+        var t = targets.Target;
+        var am = ActionManager.Instance();
+        uint button = pick.Primary != 0 ? pick.Primary : pick.Secondary != 0 ? pick.Secondary : pick.Approach;
+        uint id = am->GetAdjustedActionId(button);
+        var buffs = new System.Collections.Generic.List<uint>(16);
+        foreach (var effect in p.StatusList)
+        {
+            if (effect.StatusId is > 0 and <= 65535) buffs.Add(effect.StatusId);
+            if (buffs.Count == 16) break;
+        }
+        int gauge = Job switch
+        {
+            JobId.WhiteMage => gauges.Get<WHMGauge>().BloodLily,
+            JobId.Scholar => gauges.Get<SCHGauge>().Aetherflow,
+            JobId.Sage => gauges.Get<SGEGauge>().Addersting,
+            JobId.Warrior => gauges.Get<WARGauge>().BeastGauge,
+            JobId.DarkKnight => gauges.Get<DRKGauge>().Blood,
+            JobId.Gunbreaker => gauges.Get<GNBGauge>().Ammo,
+            JobId.Monk => gauges.Get<MNKGauge>().Chakra,
+            JobId.Ninja => gauges.Get<NINGauge>().Ninki,
+            JobId.Samurai => gauges.Get<SAMGauge>().Kenki,
+            JobId.Reaper => gauges.Get<RPRGauge>().Soul,
+            JobId.Viper => gauges.Get<VPRGauge>().SerpentOffering,
+            JobId.Dancer => gauges.Get<DNCGauge>().Esprit,
+            JobId.Bard => gauges.Get<BRDGauge>().SoulVoice,
+            JobId.Machinist => gauges.Get<MCHGauge>().Heat,
+            JobId.BlackMage => gauges.Get<BLMGauge>().PolyglotStacks,
+            JobId.Summoner => gauges.Get<SMNGauge>().AttunementCount,
+            JobId.Pictomancer => gauges.Get<PCTGauge>().PalleteGauge,
+            JobId.RedMage => gauges.Get<RDMGauge>().BlackMana,
+            _ => 0
+        };
+        int distance = t == null ? 0 : (int)(System.Numerics.Vector3.Distance(p.Position,t.Position)-t.HitboxRadius);
+        return new(typeof(Plugin).Assembly.GetName().Version!.ToString(), (uint)Job, player.EffectiveLevel,
+            aoe ? 1 : 0, reason, button, pick.Secondary, previous, 0, 0, System.Math.Clamp(distance,0,100),
+            id == 0 ? 0 : System.Math.Clamp((int)(RecastLeft(am,id)*1000),0,600000),
+            id == 0 ? 0 : am->GetActionStatus(ActionType.Action,id), gauge, p.CurrentMp, buffs.ToArray());
+    }
+
     public unsafe Guidance Read(bool aoe)
     {
         zoneAdjusted = 0;

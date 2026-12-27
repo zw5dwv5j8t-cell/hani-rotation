@@ -8,15 +8,16 @@ namespace HaniRotation;
 internal sealed class SettingsWindow : Window
 {
     private readonly Configuration config;
+    private readonly GapReports reports;
     private readonly Func<string> job;
     private readonly PendingSettings edits;
     private readonly Func<bool> openUpdates;
     private static readonly Version Installed = typeof(Plugin).Assembly.GetName().Version!;
     private readonly UpdateCheck updates;
     private bool updateFailed;
-    public SettingsWindow(Configuration config, Func<string> job, Action save, Func<System.Threading.Tasks.Task<Version?>> query, Func<bool> openUpdates) : base("Hani Rotation###HaniRotationSettings")
+    public SettingsWindow(Configuration config, GapReports reports, Func<string> job, Action save, Func<System.Threading.Tasks.Task<Version?>> query, Func<bool> openUpdates) : base("Hani Rotation###HaniRotationSettings")
     {
-        this.job = job;
+        this.job = job; this.reports = reports;
         updates = new UpdateCheck(Installed, query);
         this.config = config; edits = new PendingSettings(save); this.openUpdates = openUpdates;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(340, 140), MaximumSize = new Vector2(650, 700) };
@@ -46,6 +47,26 @@ internal sealed class SettingsWindow : Window
         if (ImGui.CollapsingHeader("Damage")) DrawDamage();
         if (ImGui.CollapsingHeader("Healing")) DrawHealing();
         if (ImGui.CollapsingHeader("Mitigation")) DrawMitigation();
+        if (ImGui.CollapsingHeader("Diagnostics"))
+        {
+            ImGui.TextWrapped("After combat, send gaps of 1.5 seconds or longer to Hani Rotation’s private Cloudflare database for 30 days.");
+            ImGui.TextWrapped("Includes job, level, mode, action and status IDs, resources, distance and timings. No names or chat. Cloudflare sees your IP for rate limiting.");
+            bool report = config.AutoReport;
+            if (ImGui.Checkbox("Automatically report missing recommendations", ref report))
+            {
+                config.AutoReport = report;
+                if (!report) reports.Clear();
+                edits.Changed();
+                Flush();
+            }
+            if (report)
+            {
+                ImGui.TextUnformatted($"This session · Pending {reports.Pending} · Sent {reports.Sent}");
+                if (reports.Last is { } gap)
+                    ImGui.TextUnformatted($"Last gap · {Jobs.Name((JobId)gap.job)} · {gap.action} · {gap.ms} ms");
+                ImGui.TextDisabled("Turning off clears pending reports.");
+            }
+        }
         if (ImGui.CollapsingHeader("Shared appearance")) DrawAppearance();
         ImGui.Separator();
         updates.Refresh(Environment.TickCount64);

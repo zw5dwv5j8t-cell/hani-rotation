@@ -9,14 +9,29 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace HaniRotation;
 
 // Read-only proof of concept: locate recommended buttons and draw an overlay.
-internal sealed class HotbarPrototype(IGameGui gui, Configuration config, CombatState state, HealingOverlay healing, MitigationOverlay mitigation)
+internal sealed class HotbarPrototype(IGameGui gui, Configuration config, CombatState state, GapReports reports, HealingOverlay healing, MitigationOverlay mitigation)
 {
     private static readonly string[] Names = ["_ActionBar", "_ActionBar01", "_ActionBar02", "_ActionBar03", "_ActionBar04", "_ActionBar05", "_ActionBar06", "_ActionBar07", "_ActionBar08", "_ActionBar09"];
 
 
+    private Guidance reportPick;
+    private GapReport Capture(int reason, uint previous) => state.Capture(reason, previous, config.Aoe, reportPick);
+
+    private void Observe(Guidance guide, uint visible, bool suppressed)
+    {
+        if (!config.AutoReport) return;
+        long now = System.Environment.TickCount64;
+        bool combat = state.InCombat;
+        reportPick = guide == default ? state.Attempt : guide;
+        bool eligible = combat && !suppressed && reportPick != default;
+        int reason = !eligible || visible != 0 ? 0 : guide == default ? 1 : 2;
+        reports.Observe(now, eligible ? state.Job : JobId.None, config.Aoe, reason, visible, reason == 0 ? null : Capture);
+        reports.Pump(now, combat);
+    }
+
     public unsafe void Draw()
     {
-        if (!config.Enabled) return;
+        if (!config.Enabled) { Observe(default, 0, true); return; }
         var guide = state.Read(config.Aoe);
         bool hadDamage = guide != default;
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
@@ -34,13 +49,16 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
             if (!hadDamage && state.Attempt != default) state.LastGap = state.Diagnostic;
         }
         else state.LastGap = "";
+        bool suppressed = (hadDamage && guide == default) || heal.Action != 0 || warning.Action != 0;
+        if (guide == default) Observe(default, 0, suppressed);
         if (guide == default && heal.Action == 0 && warning.Action == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
-        if (bars == null) return;
+        if (bars == null) { Observe(default, 0, true); return; }
         var time = ImGui.GetTime();
         int matches = 0;
+        uint visible = 0;
         foreach (var name in Names)
         {
             var bar = (AddonActionBarBase*)gui.GetAddonByName(name, 1).Address;
@@ -86,13 +104,14 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 // transform, which already incorporates the hotbar and HUD scales.
                 ref var node = ref icon->AtkResNode;
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
-                if (button == guide.Primary || button == guide.Secondary || button == guide.Approach) matches++;
+                if (button == guide.Primary || button == guide.Secondary || button == guide.Approach) { matches++; if (visible == 0 || button == guide.Primary) visible = button; }
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
                 var c = button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent);
             }
         }
+        if (guide != default) Observe(guide, visible, suppressed);
         if (config.DamageDiagnostics && guide != default)
         {
             state.Diagnostic = $"Main {guide.Primary} · Weave {guide.Secondary} · Range {guide.Approach} · Visible {matches}";

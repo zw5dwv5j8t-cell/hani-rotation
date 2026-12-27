@@ -10,6 +10,7 @@ internal static class Program
     private static void Main()
     {
         UpdateChecks.Run();
+        GapChecks.Run();
         HealingChecks.Run();
         MitigationChecks.Run();
         AuditChecks.Run();

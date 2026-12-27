@@ -1,0 +1,125 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace HaniRotation;
+
+// Only these fields cross the network. All game reads happen on the draw thread.
+internal sealed record GapReport(string version, uint job, int level, int aoe, int reason,
+    uint action, uint secondary, uint previous, uint recovery, int ms, int distance,
+    int recast, uint status, int gauge, uint mp, uint[] buffs);
+
+internal sealed class GapReports : IDisposable
+{
+    private readonly Queue<GapReport> queue = new();
+    internal GapReports(HttpMessageHandler? handler = null)
+    {
+        http = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            { Timeout = TimeSpan.FromSeconds(8) };
+    }
+    private readonly HttpClient http;
+    private CancellationTokenSource? cancel;
+    private enum Result { Sent, Retry, Invalid }
+    private Task<Result>? sending;
+    private long next, start, last;
+    private uint previous;
+    private JobId job;
+    private bool aoe, tracking;
+    private GapReport? sample;
+    public int Pending => queue.Count;
+    public int Sent { get; private set; }
+    public GapReport? Last { get; private set; }
+
+    public void Observe(long now, JobId current, bool groups, int reason, uint visible,
+        Func<int,uint,GapReport>? capture)
+    {
+        if (job != current || aoe != groups || now-last > 1000)
+        {
+            Finish(last, 0);
+            previous = 0;
+        }
+        job = current;
+        aoe = groups;
+        last = now;
+        if (reason == 0 || current == JobId.None)
+        {
+            Finish(now, visible);
+            previous = visible;
+            return;
+        }
+        if (!tracking) { tracking = true; start = now; }
+        if (sample == null && now-start >= 1500 && capture != null)
+            sample = capture(reason, previous);
+    }
+
+    private void Finish(long now, uint recovery)
+    {
+        if (sample != null)
+        {
+            Last = sample with { ms = (int)Math.Clamp(now-start,1500,600000), recovery = recovery };
+            if (queue.Count >= 50) queue.Dequeue();
+            queue.Enqueue(Last);
+        }
+        sample = null;
+        tracking = false;
+    }
+
+    public void Pump(long now, bool combat)
+    {
+        if (sending is { IsCompleted: true })
+        {
+            var result = sending.IsCompletedSuccessfully ? sending.Result : Result.Retry;
+            if (result == Result.Sent) Sent++;
+            if (result != Result.Retry && queue.TryPeek(out var head) && ReferenceEquals(head, inFlight))
+                queue.Dequeue();
+            inFlight = null;
+            sending = null;
+            cancel?.Dispose();
+            cancel = null;
+            next = now + (result == Result.Retry ? 60000 : 5000);
+        }
+        if (combat || sending != null || queue.Count == 0 || now < next) return;
+        var item = queue.Peek();
+        cancel = new();
+        var token = cancel.Token;
+        sending = Task.Run(() => Send(item, token));
+        inFlight = item;
+    }
+
+    private GapReport? inFlight;
+    private async Task<Result> Send(GapReport item, CancellationToken token)
+    {
+        try
+        {
+            using var body = new StringContent(JsonSerializer.Serialize(item), Encoding.UTF8, "application/json");
+            using var result = await http.PostAsync("https://hani-rotation-gaps.zw5dwv5j8t.workers.dev/v1/gap",body,token).ConfigureAwait(false);
+            return result.StatusCode switch
+            {
+                HttpStatusCode.NoContent => Result.Sent,
+                HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge => Result.Invalid,
+                _ => Result.Retry
+            };
+        }
+        catch (Exception) { return Result.Retry; }
+    }
+
+    public void Clear()
+    {
+        cancel?.Cancel();
+        cancel?.Dispose();
+        cancel = null;
+        sending = null;
+        inFlight = sample = Last = null;
+        tracking = false;
+        previous = 0;
+        queue.Clear();
+        Sent = 0;
+    }
+    public void Dispose() { Clear(); http.Dispose(); }
+}
