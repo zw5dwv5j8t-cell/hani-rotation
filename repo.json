@@ -6,17 +6,17 @@
     "Description": "Red Mage single-target and AoE preview. Green suggests a main action, blue an ability, and orange a melee action out of range.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.1.4.0",
+    "TestingAssemblyVersion": "0.1.5.0",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.1.4.0/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.1.4.0/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.1.4.0/HaniRotation.zip",
-    "LastUpdate": 1798330311,
-    "TestingChangelog": "Brighter highlights fitted to the action icon. Open /hanirotation to see the installed version and open Dalamud updates."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.1.5.0/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.1.5.0/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.1.5.0/HaniRotation.zip",
+    "LastUpdate": 1798330511,
+    "TestingChangelog": "Highlights now pulse gently. For steady highlights, open /hanirotation and uncheck Gently pulse highlights. Button alignment is unchanged."
   }
 ]

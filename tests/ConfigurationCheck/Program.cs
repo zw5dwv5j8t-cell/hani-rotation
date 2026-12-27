@@ -9,6 +9,10 @@ internal static class Program
 {
     private static void Main()
     {
+        if (HighlightBounds.Brightness(0) != 1f || HighlightBounds.Brightness(.7) != .7f ||
+            HighlightBounds.Brightness(1.4) != 1f || !new Configuration().Pulse ||
+            JsonConvert.DeserializeObject<Configuration>(JsonConvert.SerializeObject(new Configuration { Pulse = false }))!.Pulse)
+            throw new Exception("Pulse timing or preference failed");
         if (HighlightBounds.Layers != 4) throw new Exception("Glow layer count changed");
         foreach (float scale in new[] { .6f, .8f, 1f, 1.2f, 1.5f, 2f })
         for (int layer = 0; layer < HighlightBounds.Layers; layer++)

@@ -23,6 +23,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
         if (bars == null) return;
+        var brightness = config.Pulse ? HighlightBounds.Brightness(ImGui.GetTime()) : 1f;
         foreach (var name in Names)
         {
             var bar = (AddonActionBarBase*)gui.GetAddonByName(name, 1).Address;
@@ -51,7 +52,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     if (!HighlightBounds.TryFit(origin, size, layer, out var outline)) break;
                     // Bright core with a softer falloff toward the icon center.
                     var glow = layer == 1 ? Vector4.Lerp(c, Vector4.One, 0.45f) : c;
-                    glow.W = c.W * (layer switch { 0 => 0.85f, 1 => 1f, 2 => 0.65f, _ => 0.32f });
+                    glow.W = c.W * brightness * (layer switch { 0 => 0.85f, 1 => 1f, 2 => 0.65f, _ => 0.32f });
                     var color = ImGui.ColorConvertFloat4ToU32(glow);
                     draw.AddRect(outline.Min, outline.Max, color, 5f, ImDrawFlags.None, outline.Thickness);
                 }

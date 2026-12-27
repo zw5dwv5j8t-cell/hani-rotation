@@ -22,6 +22,8 @@ internal sealed class SettingsWindow : Window
     {
         var enabled = config.Enabled;
         if (ImGui.Checkbox("Show hotbar highlights", ref enabled)) { config.Enabled = enabled; save(); }
+        var pulse = config.Pulse;
+        if (ImGui.Checkbox("Gently pulse highlights", ref pulse)) { config.Pulse = pulse; save(); }
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.TextUnformatted("Rotation");
