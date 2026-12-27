@@ -10,6 +10,7 @@ internal static class Program
     private static void Main()
     {
         UpdateChecks.Run();
+        HealingChecks.Run();
         AuditChecks.Run();
         CasterChecks.Run();
         RangedChecks.Run();

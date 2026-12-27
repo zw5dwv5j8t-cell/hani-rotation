@@ -9,7 +9,7 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace HaniRotation;
 
 // Read-only proof of concept: locate recommended buttons and draw an overlay.
-internal sealed class HotbarPrototype(IGameGui gui, Configuration config, CombatState state)
+internal sealed class HotbarPrototype(IGameGui gui, Configuration config, CombatState state, HealingOverlay healing)
 {
     private static readonly string[] Names = ["_ActionBar", "_ActionBar01", "_ActionBar02", "_ActionBar03", "_ActionBar04", "_ActionBar05", "_ActionBar06", "_ActionBar07", "_ActionBar08", "_ActionBar09"];
 
@@ -19,7 +19,8 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         if (!config.Enabled) return;
         var guide = state.Read(config.Aoe);
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
-        if (guide == default) return;
+        var heal = config.HealingEnabled && state.Job == JobId.WhiteMage ? healing.ReadAndDraw() : default;
+        if (guide == default && heal.Action == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
@@ -58,7 +59,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     if (actions == null) continue;
                     button = Jobs.DisplayButton(actions->GetAdjustedActionId(action.CommandId));
                 }
-                if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach)) continue;
+                if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action)) continue;
                 var icon = slots[i].Icon;
                 if (icon == null || !Visible(&icon->AtkResNode)) continue;
                 // The slot container includes padding. Use the actual icon's screen
@@ -67,7 +68,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
-                var c = button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
+                var c = button == heal.Action ? heal.Color : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time);
             }
         }
@@ -107,7 +108,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         }
     }
 
-    private static unsafe bool Visible(AtkResNode* node)
+    internal static unsafe bool Visible(AtkResNode* node)
     {
         if (node == null) return false;
         while (node != null) { if (!node->IsVisible()) return false; node = node->ParentNode; }

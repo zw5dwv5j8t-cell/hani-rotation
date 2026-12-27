@@ -16,6 +16,15 @@ public sealed class Configuration : IPluginConfiguration
     public int GlowPercent { get => glowPercent; set => glowPercent = Math.Clamp(value, 0, 100); }
     public void ResetSliders() => (SizePercent, BorderPixels, GlowPercent) = (100, 2, 75);
     public bool Aoe { get; set; }
+    public bool HealingEnabled { get; set; }
+    public bool PartyHighlights { get; set; } = true;
+    public bool GroupHealing { get; set; } = true;
+    private int tank = 70, party = 60, emergency = 30, group = 70, minimum = 3;
+    public int TankHp { get => tank; set => tank = Math.Clamp(value, 1, 100); }
+    public int PartyHp { get => party; set => party = Math.Clamp(value, 1, 100); }
+    public int EmergencyHp { get => emergency; set => emergency = Math.Clamp(value, 1, 100); }
+    public int GroupHp { get => group; set => group = Math.Clamp(value, 1, 100); }
+    public int GroupMinimum { get => minimum; set => minimum = Math.Clamp(value, 2, 8); }
     public Vector4 Primary { get; set; } = DefaultPrimary;
     public Vector4 Secondary { get; set; } = DefaultSecondary;
     public Vector4 Melee { get; set; } = DefaultMelee;

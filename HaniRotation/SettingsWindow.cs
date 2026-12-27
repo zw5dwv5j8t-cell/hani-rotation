@@ -83,6 +83,7 @@ internal sealed class SettingsWindow : Window
             if (updateFailed) ImGui.TextUnformatted("Open /xlplugins to update.");
         }
         ImGui.Spacing();
+        if (ImGui.CollapsingHeader("White Mage healing")) DrawHealing();
         if (!ImGui.CollapsingHeader("Highlight colors")) return;
         var primary = config.Primary;
         var secondary = config.Secondary;
@@ -95,5 +96,40 @@ internal sealed class SettingsWindow : Window
         if (ImGui.ColorEdit4("Move closer", ref melee, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha)) { config.Melee = melee; edits.Changed(); }
         ImGui.Spacing();
         if (ImGui.Button("Reset colors")) { config.Primary = Configuration.DefaultPrimary; config.Secondary = Configuration.DefaultSecondary; config.Melee = Configuration.DefaultMelee; edits.Changed(); }
+    }
+
+    private void DrawHealing()
+    {
+        var enabled = config.HealingEnabled;
+        if (ImGui.Checkbox("Suggest heals", ref enabled)) { config.HealingEnabled = enabled; edits.Changed(); }
+        if (!enabled) return;
+        ImGui.TextColored(new Heal(0, 0, false).Color, "Yellow · heal");
+        ImGui.SameLine();
+        ImGui.TextColored(new Heal(0, 0, true).Color, "Red · emergency first");
+        var rows = config.PartyHighlights;
+        if (ImGui.Checkbox("Highlight party HP bars", ref rows)) { config.PartyHighlights = rows; edits.Changed(); }
+        config.TankHp = Slider("Tank HP", config.TankHp);
+        config.PartyHp = Slider("Other HP (incl. self)", config.PartyHp);
+        config.EmergencyHp = Slider("Emergency HP", config.EmergencyHp);
+        var group = config.GroupHealing;
+        if (ImGui.Checkbox("Suggest AoE heals in either damage mode", ref group)) { config.GroupHealing = group; edits.Changed(); }
+        if (group)
+        {
+            config.GroupHp = Slider("AoE HP", config.GroupHp);
+            config.GroupMinimum = Slider("Minimum nearby", config.GroupMinimum, true);
+        }
+        if (ImGui.Button("Reset healing thresholds"))
+        {
+            (config.TankHp, config.PartyHp, config.EmergencyHp, config.GroupHp, config.GroupMinimum) = (70, 60, 30, 70, 3);
+            edits.Changed();
+        }
+
+        int Slider(string label, int value, bool count = false)
+        {
+            ImGui.SetNextItemWidth(155);
+            if (ImGui.SliderInt(label, ref value, count ? 2 : 1, count ? 8 : 100, count ? "%d" : "%d%%"))
+                edits.Changed();
+            return value;
+        }
     }
 }
