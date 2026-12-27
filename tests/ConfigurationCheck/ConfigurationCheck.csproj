@@ -11,4 +11,5 @@
   <ItemGroup><Compile Include="../../HaniRotation/Healing.cs" Link="Healing.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../HaniRotation/Mitigation.cs" /><Compile Include="../../HaniRotation/Raidwides.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../HaniRotation/GapReports.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../HaniRotation/Diagnostics.cs" /></ItemGroup>
 </Project>

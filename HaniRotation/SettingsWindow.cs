@@ -43,19 +43,19 @@ internal sealed class SettingsWindow : Window
         if (ImGui.Checkbox("Show highlights", ref enabled)) { config.Enabled = enabled; edits.Changed(); }
         ImGui.Spacing();
         ImGui.Separator();
-        ImGui.TextUnformatted($"Auto-detect · {job()}");
+        ImGui.TextWrapped($"Auto-detect · {job()}");
         if (ImGui.CollapsingHeader("Damage")) DrawDamage();
         if (ImGui.CollapsingHeader("Healing")) DrawHealing();
         if (ImGui.CollapsingHeader("Mitigation")) DrawMitigation();
         if (ImGui.CollapsingHeader("Diagnostics"))
         {
-            ImGui.TextWrapped("After combat, send gaps of 1.5 seconds or longer to Hani Rotation’s private Cloudflare database for 30 days.");
+            ImGui.TextWrapped("After combat, send missing damage cues (even with other highlights) after 1.5 seconds of the same failure to Hani Rotation’s private Cloudflare database for 30 days.");
             ImGui.TextWrapped("Includes job, level, mode, action and status IDs, resources, distance and timings. No names or chat. Cloudflare sees your IP for rate limiting.");
             bool report = config.AutoReport;
             if (ImGui.Checkbox("Automatically report missing recommendations", ref report))
             {
                 config.AutoReport = report;
-                if (!report) reports.Clear();
+                reports.Clear();
                 edits.Changed();
                 Flush();
             }

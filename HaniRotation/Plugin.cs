@@ -24,6 +24,8 @@ public sealed class Plugin : IDalamudPlugin
         var state = new CombatState(objects, targets, gauges, client, player, buddies);
         settings = new SettingsWindow(config, reports, () => Jobs.Name(state.Job) +
             (config.Enabled && config.DamageDiagnostics ? "\n" + state.Diagnostic +
+                (state.LastSupport.Length > 0 ? "\n" + state.LastSupport : "") +
+                (reports.LastIncident.Length > 0 ? "\nLast incident · " + reports.LastIncident : "") +
                 (state.LastGap.Length > 0 ? "\nLast gap · " + state.LastGap : "") : "") +
             (state.Job == JobId.Gunbreaker ? "\nLast weave: " + state.ZoneTrace + $"\nVisible matches at last Zone prompt: {state.ZoneSlots}" : ""), () => Pi.SavePluginConfig(config),
             async () => (await Pi.CheckForUpdateAsync().ConfigureAwait(false))?.Version,

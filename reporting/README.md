@@ -1,8 +1,14 @@
 # Optional damage gap reports
 
 Under /hanirotation → Diagnostics, each player can opt in. No login is required.
-The plugin watches for 1.5 seconds of missing, blocked or unmatched damage prompts in combat.
-It skips inactive rotations, intentional pauses, healing and mitigation prompts, and invalid targets.
+The plugin watches for a missing main damage prompt even when a weave or support cue is visible.
+A matching approach cue for the main action counts as guidance. Standalone transitions,
+reserved shields, intentional pauses and invalid targets do not require a main prompt.
+Each reason, channel and requested/adjusted action must stay missing through an observed
+1,500 ms before its segment qualifies. Recovery can close a segment but cannot qualify it.
+A change starts a fresh segment. A draw interruption over one second closes at the last observation.
+Detailed decision checks, adjusted IDs, combo state, support visibility and mixed incident
+summaries stay local under Damage → Show damage diagnostics. Only damage gaps are sent.
 Changing enemies resets the timer. Target IDs stay in memory and are never uploaded.
 The last incident and up to 50 pending samples live in memory only. Disabling reporting
 clears this queue. Unloading the plugin loses unsent samples. Uploads start outside combat,

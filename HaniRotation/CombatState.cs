@@ -17,21 +17,26 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
     private static unsafe float RecastLeft(ActionManager* am, uint id) => am->IsRecastTimerActive(ActionType.Action, id)
         ? System.Math.Max(0, am->GetRecastTime(ActionType.Action, id) - am->GetRecastTimeElapsed(ActionType.Action, id)) : 0;
 
+    public string LastSupport { get; set; } = "";
     public string LastGap { get; set; } = "";
     public string Diagnostic { get; set; } = "";
     public string Pause { get; private set; } = "";
+    public Guidance Original { get; private set; }
+    public ActionCheck FirstCheck { get; private set; }
+    public ActionCheck Main { get; private set; }
+    public ActionCheck Weave { get; private set; }
+    public ActionCheck Range { get; private set; }
+    public string Resources { get; private set; } = "";
+    private bool diagnostics;
     public Guidance Attempt { get; private set; }
     private readonly System.Collections.Generic.HashSet<uint> skipped = new();
 
     public bool InCombat => objects.LocalPlayer is { } p && (p.StatusFlags & StatusFlags.InCombat) != 0;
 
-    public unsafe GapReport Capture(int reason, uint previous, bool aoe, Guidance pick)
+    public GapReport Capture(Failure failure, uint previous, bool aoe)
     {
         var p = objects.LocalPlayer!;
         var t = targets.Target;
-        var am = ActionManager.Instance();
-        uint button = pick.Primary != 0 ? pick.Primary : pick.Secondary != 0 ? pick.Secondary : pick.Approach;
-        uint id = button == 0 ? 0u : am->GetAdjustedActionId(button);
         var buffs = new System.Collections.Generic.List<uint>(16);
         foreach (var effect in p.StatusList)
         {
@@ -61,41 +66,47 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             _ => 0
         };
         int distance = t == null ? 0 : (int)(System.Numerics.Vector3.Distance(p.Position,t.Position)-t.HitboxRadius);
-        return new(typeof(Plugin).Assembly.GetName().Version!.ToString(), (uint)Job, player.EffectiveLevel,
-            aoe ? 1 : 0, reason, button, pick.Secondary, previous, 0, 0, System.Math.Clamp(distance,0,100),
-            id == 0 ? 0 : System.Math.Clamp((int)(RecastLeft(am,id)*1000),0,600000),
-            id == 0 ? 0 : am->GetActionStatus(ActionType.Action,id), gauge, p.CurrentMp, buffs.ToArray());
+        return failure.Report(typeof(Plugin).Assembly.GetName().Version!.ToString(), Job, player.EffectiveLevel,
+            aoe, Attempt.Secondary, previous, distance, gauge, p.CurrentMp, buffs.ToArray());
     }
 
-    public unsafe Guidance Read(bool aoe)
+    public unsafe Guidance Read(bool aoe, bool trace, bool showDetails)
     {
+        diagnostics = showDetails;
+        Resources = "";
+        FirstCheck = Main = Weave = Range = default;
         zoneAdjusted = 0;
         skipped.Clear();
         var guide = Select(aoe, out uint viperCombo, out bool dancing);
-        Attempt = guide;
+        Original = Attempt = guide;
         if (zoneAdjusted == 0 && guide == default) ZoneTrace = "";
         if (guide == default) return default;
         var p = objects.LocalPlayer;
         var t = targets.Target;
         var am = ActionManager.Instance();
-        if (p == null || p.Address == 0 || am == null || (!dancing && (t == null || t.Address == 0))) return default;
+        if (p == null || p.Address == 0 || am == null || (!dancing && (t == null || t.Address == 0))) return IntentionalPause();
 
-        Availability Check(uint button, bool ability)
+        ActionCheck Check(uint button, bool ability)
         {
-            if (button == 0) return Availability.Blocked;
+            if (button == 0) return default;
             uint id = button == 16144 && ability ? Tank.ZoneAction(player.EffectiveLevel)
                 : am->GetAdjustedActionId(button);
-            if (id == 0) return Availability.Blocked;
+            if (id == 0) return new(button, 0, Availability.Blocked);
             // Group 58 in the sheet is zero-based 57 in ActionManager. Ignore only
             // the shared GCD for previews. Retain independent charge/recast checks.
-            bool recast = Guidance.CheckRecast(ability, am->GetRecastGroup((int)ActionType.Action, id));
+            int group = am->GetRecastGroup((int)ActionType.Action, id);
+            bool recast = Guidance.CheckRecast(ability, group);
             var status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, recast, ability);
             // Some Pictomancer spells have their own timer but will be ready by the next cast.
-            if (status != 0 && recast && !ability && Pictomancer.IsTimedSpell(id) &&
-                Pictomancer.ReadyByNextCast(RecastLeft(am, id), RecastLeft(am, Jobs.Probe(JobId.Pictomancer))))
+            bool preview = status != 0 && recast && !ability && Pictomancer.IsTimedSpell(id) &&
+                Pictomancer.ReadyByNextCast(RecastLeft(am, id), RecastLeft(am, Jobs.Probe(JobId.Pictomancer)));
+            uint initialStatus = status;
+            if (preview)
                 status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, false, false);
-            if (dancing) return status == 0 ? Availability.Ready : Availability.Blocked;
-            if (t == null) return Availability.Blocked;
+            int ms = trace ? System.Math.Clamp((int)(RecastLeft(am,id)*1000),0,600000) : 0;
+            if (dancing || t == null)
+                return new(button, id, dancing && status == 0 ? Availability.Ready : Availability.Blocked,
+                    status, ms, group, recast && !preview, ability, preview, false, initialStatus);
             float reach = ActionManager.GetActionRange(id);
             float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
             bool blocked = reach != 0 &&
@@ -103,24 +114,25 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             var result = Guidance.Check(id, status, distance, reach, blocked);
             if (ability && button == 16144)
                 ZoneTrace = $"Zone {id} (adjusted {zoneAdjusted}) · status {status} · {result}";
-            return result;
+            return new(button, id, result, status, ms, group, recast && !preview, ability, preview, blocked, initialStatus);
         }
 
-        var main = Check(guide.Primary, false);
-        while (!dancing && guide.RetryWithoutTool(main) && skipped.Add(guide.Primary))
+        FirstCheck = Main = Check(guide.Primary, false);
+        while (!dancing && guide.RetryWithoutTool(Main.Result) && skipped.Add(guide.Primary))
         {
             // Recompute the weave too (e.g. Reassemble may no longer fit).
             guide = Select(aoe, out _, out dancing);
-            main = Check(guide.Primary, false);
+            Main = Check(guide.Primary, false);
         }
-        if (main == Availability.Blocked && viperCombo != 0 && viperCombo != guide.Primary)
+        if (Main.Result == Availability.Blocked && viperCombo != 0 && viperCombo != guide.Primary)
         {
             guide = guide with { Primary = viperCombo };
-            main = Check(viperCombo, false);
+            Main = Check(viperCombo, false);
         }
         Attempt = guide;
-        return guide.Filter(main, Check(guide.Secondary, true),
-            Check(guide.Approach, false));
+        Weave = Check(guide.Secondary, true);
+        Range = Check(guide.Approach, false);
+        return guide.Filter(Main.Result, Weave.Result, Range.Result);
     }
 
     // Only used locally to delimit gaps. Never included in GapReport.
@@ -150,6 +162,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         if (level > 0 && t != null && t.IsTargetable && !t.IsDead && t.Address != 0 &&
             ActionManager.CanUseActionOnTarget(probe, (GameObject*)t.Address))
             ReportTarget = t.GameObjectId;
+        if (diagnostics)
+            Resources = $"Lv{level} {(aoe ? "AoE" : "ST")} MP {p.CurrentMp} · combo {am->Combo.Action} {am->Combo.Timer:F1}s · GCD {RecastLeft(am,am->GetAdjustedActionId(probe)):F2}s";
         // Only a dance already in progress can bypass the hostile target gate.
         if (job == JobId.Dancer && gauges.Get<DNCGauge>() is { IsDancing: true } dance)
         {
@@ -219,6 +233,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 }
 
                 var sage = gauges.Get<SGEGauge>();
+                if (diagnostics) Resources += $"\nEukrasia {sage.Eukrasia} sting {sage.Addersting} gall {sage.Addersgall}";
                 uint phlegma = am->GetAdjustedActionId(24289);
                 bool close = !skipTool && level >= 26 && (am->GetCurrentCharges(phlegma) > 0 || Remaining(phlegma) == 0) &&
                     ActionManager.GetActionInRangeOrLoS(phlegma, (GameObject*)p.Address, enemy) == 0;
@@ -269,6 +284,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 uint zoneStatus = weave ? am->GetActionStatus(ActionType.Action, Tank.ZoneAction(level)) : uint.MaxValue;
                 uint fang = am->GetAdjustedActionId(16146);
                 uint chain = fang is 16147 or 16150 ? fang : am->GetAdjustedActionId(36937);
+                if (diagnostics && level >= 60 && fang != 0)
+                    Resources += $"\nAmmo {ammo} chain {chain} Fang {fang} charges {am->GetCurrentCharges(16146)} left {Remaining(16146):F2}s status {am->GetActionStatus(ActionType.Action, fang, 0xE000_0000, true, false)}";
                 uint skill = level >= 70 && am->GetAdjustedActionId(16155) != 16155 && Ready(16155) ? 16155u :
                     CanWeave(16138) ? 16138u : ammo == 0 && !Has(3840) && CanWeave(16164) ? 16164u :
                     tank.ZoneOrBowShock(weave && zoneStatus == 0, CanWeave(16159));
@@ -348,6 +365,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                         am->GetActionStatus(ActionType.Action, 24385, 0xE000_0000, false, false) == 0);
                 }
                 var vpr = gauges.Get<VPRGauge>();
+                if (diagnostics) Resources += $"\nTribute {vpr.AnguineTribute} dread {vpr.DreadCombo} coils {vpr.RattlingCoilStacks} offering {vpr.SerpentOffering}";
                 uint first = am->GetAdjustedActionId(aoe && level >= 25 ? 34614u : 34606u);
                 bool swift = Has(3647) || Has(3648) || (!Has(3645) && !Has(3646) && Buff(3669) < Buff(3668));
                 bool bane = first == 34618 ? Has(3650) : first == 34610 ? Has(3646) : Has(3648);
@@ -364,6 +382,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (job == JobId.Dancer)
             {
                 var dnc = gauges.Get<DNCGauge>();
+                if (diagnostics) Resources += $"\nEsprit {dnc.Esprit} feathers {dnc.Feathers} Tillana {Has(2698)}";
                 bool improvising = Has(1827);
                 if (improvising) return IntentionalPause();
                 return new Dancer(level, aoe, combo, dnc.Esprit, dnc.Feathers)
@@ -407,6 +426,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (job == JobId.Machinist)
             {
                 var mch = gauges.Get<MCHGauge>();
+                if (diagnostics) Resources += $"\nHeat {mch.Heat} battery {mch.Battery} Excavator {Has(3865)} Reassemble {Has(851)}";
                 if (Has(1205)) return IntentionalPause(); // Do not suggest breaking Flamethrower.
                 uint tool = aoe && level >= 72 ? 16499u : 16498u;
                 return new Machinist(level, aoe, combo, mch.Heat, mch.Battery)
@@ -467,6 +487,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
 
             if (job != JobId.Pictomancer) return default;
             var pct = gauges.Get<PCTGauge>();
+            if (diagnostics) Resources += $"\nPaint {pct.Paint} black {Has(3691)} palette {pct.PalleteGauge} canvases C/W/L {pct.CreatureMotifDrawn}/{pct.WeaponMotifDrawn}/{pct.LandscapeMotifDrawn}";
             return new Pictomancer(level, aoe)
             {
                 Creature = pct.CreatureMotifDrawn, Weapon = pct.WeaponMotifDrawn, Landscape = pct.LandscapeMotifDrawn,
@@ -481,6 +502,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         }
 
         var g = gauges.Get<RDMGauge>();
+        if (diagnostics) Resources += $"\nMana {g.BlackMana}/{g.WhiteMana} stacks {g.ManaStacks}";
         bool instant = false, accel = false, buff = false, sword = false;
         float fire = 0, stone = 0, vice = 0, pre = 0, grand = 0;
         foreach (var s in p.StatusList)

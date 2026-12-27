@@ -14,26 +14,37 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
     private static readonly string[] Names = ["_ActionBar", "_ActionBar01", "_ActionBar02", "_ActionBar03", "_ActionBar04", "_ActionBar05", "_ActionBar06", "_ActionBar07", "_ActionBar08", "_ActionBar09"];
 
 
-    private Guidance reportPick;
-    private GapReport Capture(int reason, uint previous) => state.Capture(reason, previous, config.Aoe, reportPick);
+    private GapReport Capture(Failure failure, uint previous) => state.Capture(failure, previous, config.Aoe);
 
-    private void Observe(Guidance guide, uint visible, bool suppressed)
+    private void Observe(Frame frame, Cue drawn, Heal heal, uint mitigation, bool enabled)
     {
-        if (!config.AutoReport) return;
+        if (!config.AutoReport && !config.DamageDiagnostics) { state.LastGap = ""; return; }
         long now = System.Environment.TickCount64;
         bool combat = state.InCombat;
-        reportPick = guide == default ? state.Attempt : guide;
-        bool eligible = combat && !suppressed && state.ReportTarget != 0;
-        int reason = GapReports.Reason(eligible, visible, reportPick != default, guide != default);
-        reports.Observe(now, eligible ? state.Job : JobId.None, config.Aoe, reason, visible, reason == 0 ? null : Capture, eligible ? state.ReportTarget : 0);
-        reports.Pump(now, combat);
+        bool eligible = enabled && combat && state.ReportTarget != 0;
+        var failure = eligible ? frame.Missing(drawn) : default;
+        reports.Observe(now, eligible ? state.Job : JobId.None, config.Aoe, failure, frame.Visible(drawn),
+            config.AutoReport && failure.Reason != 0 ? Capture : null, eligible ? state.ReportTarget : 0, drawn == Cue.None);
+        if (config.AutoReport) reports.Pump(now, combat);
+        if (!config.DamageDiagnostics || !enabled) { state.LastGap = ""; return; }
+
+        static string Picks(Guidance g) => $"{g.Primary}/{g.Secondary}/{g.Approach}";
+        string support = $"Heal {heal.Action} · party {heal.Rows != 0 && config.PartyHighlights} · mitigation {mitigation}";
+        state.Diagnostic = $"{state.Resources}\n{(frame.Reserved ? "Shield priority" : frame.Attempt == default ? state.Pause : "Main/weave/range")} " +
+            $"{Picks(state.Original)} → {Picks(frame.Attempt)} → {Picks(frame.Guide)}" +
+            (state.FirstCheck != frame.Main ? $"\nFirst {state.FirstCheck}" : "") +
+            $"\nMain {frame.Main}\nWeave {frame.Weave}\nRange {frame.Range}\n{support}\nDrawn {drawn} · silent {reports.SilentMs}ms";
+        bool missingHeal = heal.Action != 0 && (drawn & Cue.Heal) == 0;
+        bool missingMitigation = mitigation != 0 && (drawn & Cue.Mitigation) == 0;
+        if (missingHeal || missingMitigation)
+            state.LastSupport = $"Missing {(missingHeal ? "heal " + heal.Action : "")} {(missingMitigation ? "mitigation " + mitigation : "")} · drawn {drawn}";
+        if (failure.Reason != 0) state.LastGap = $"{failure}\n{state.Diagnostic}";
     }
 
     public unsafe void Draw()
     {
-        if (!config.Enabled) { Observe(default, 0, true); return; }
-        var guide = state.Read(config.Aoe);
-        bool hadDamage = guide != default;
+        if (!config.Enabled) { Observe(default, Cue.None, default, 0, false); return; }
+        var guide = state.Read(config.Aoe, config.AutoReport || config.DamageDiagnostics, config.DamageDiagnostics);
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
         var job = config.HealingEnabled ? state.Job : JobId.None;
         var heal = Healing.Probe(job) != 0 ? healing.Read(job) : default;
@@ -43,28 +54,23 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         bool shield = heal.ReservesEukrasia(adjustedHeal);
         var warning = mitigation.Read(state.Job, shield && heal.Emergency);
         (heal, guide) = heal.ResolveShield(shield, warning.Action, guide);
-        if (heal.Rows != 0) healing.Draw(heal);
-        if (config.DamageDiagnostics)
+        var frame = new Frame(state.Attempt, guide, state.Main, state.Weave, state.Range,
+            shield || warning.Action is 24290 or 24286);
+        Cue drawn = healing.Draw(heal) ? Cue.Party : Cue.None;
+        if (warning.Incoming) drawn |= Cue.Incoming;
+        if (guide == default && heal.Action == 0 && warning.Action == 0)
         {
-            state.Diagnostic = guide != default ? "Waiting for hotbar" :
-                hadDamage ? "Shield takes priority" :
-                state.Attempt == default ? state.Pause : $"Blocked · {state.Attempt.Primary} / {state.Attempt.Secondary}";
-            if (!hadDamage && state.ReportTarget != 0 && heal.Action == 0 && warning.Action == 0) state.LastGap = state.Diagnostic;
+            Observe(frame, drawn, heal, warning.Requested, true);
+            return;
         }
-        else state.LastGap = "";
-        bool suppressed = (hadDamage && guide == default) || heal.Action != 0 || warning.Action != 0;
-        if (guide == default) Observe(default, 0, suppressed);
-        if (guide == default && heal.Action == 0 && warning.Action == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
-        if (bars == null) { Observe(default, 0, true); return; }
+        if (bars == null) { Observe(frame, drawn, heal, warning.Requested, true); return; }
         uint rdmRequest = guide.Primary != 0 ? guide.Primary : guide.Approach;
         uint rdmExpected = am != null && state.Job == JobId.RedMage && Jobs.RedMagePair(rdmRequest, rdmRequest)
             ? am->GetAdjustedActionId(rdmRequest) : 0;
         var time = ImGui.GetTime();
-        int matches = 0;
-        uint visible = 0;
         foreach (var name in Names)
         {
             var bar = (AddonActionBarBase*)gui.GetAddonByName(name, 1).Address;
@@ -95,24 +101,20 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 // The slot container includes padding. Use the actual icon's screen
                 // transform, which already incorporates the hotbar and HUD scales.
                 ref var node = ref icon->AtkResNode;
-                if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
-                if (button == guide.Primary || button == guide.Secondary || button == guide.Approach) { matches++; if (visible == 0 || button == guide.Primary) visible = button; }
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
                 var c = button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
-                DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent);
+                if (!DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent)) continue;
+                drawn |= frame.Slot(button, heal.Action, warning.Action);
+                if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
             }
         }
-        if (guide != default) Observe(guide, visible, suppressed);
-        if (config.DamageDiagnostics && guide != default)
-        {
-            state.Diagnostic = $"Main {guide.Primary} · Weave {guide.Secondary} · Range {guide.Approach} · Visible {matches}";
-            if (matches == 0) state.LastGap = state.Diagnostic;
-        }
+        Observe(frame, drawn, heal, warning.Requested, true);
     }
 
-    internal static void DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time, bool partyRow = false, bool urgent = false)
+    internal static bool DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time, bool partyRow = false, bool urgent = false)
     {
+        bool drawn = false;
         float intensity = urgent ? 1f : config.GlowPercent / 100f;
         if (urgent)
         {
@@ -133,6 +135,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
             if (!HighlightBounds.TryFit(origin, size, layer, out var outline, partyRow ? 100 : config.SizePercent, config.BorderPixels)) break;
             var glow = layer == 1 ? Vector4.Lerp(c, Vector4.One, intensity * .7f) : c;
             glow.W = c.W * brightness * (layer switch { 0 => 1f, 1 => intensity, 2 => intensity * .8f, _ => intensity * .45f });
+            drawn = c.W > 0;
             draw.AddRect(outline.Min, outline.Max, ImGui.ColorConvertFloat4ToU32(glow), 5f, ImDrawFlags.None, outline.Thickness);
             if (layer != 1 || !animate) continue;
 
@@ -154,6 +157,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     ImGui.ColorConvertFloat4ToU32(new Vector4(1, 1, 1, c.W * intensity)));
             }
         }
+        return drawn;
     }
 
     internal static unsafe bool Visible(AtkResNode* node)

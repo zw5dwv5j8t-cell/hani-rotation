@@ -27,7 +27,11 @@ internal sealed class GapReports : IDisposable
     private CancellationTokenSource? cancel;
     private enum Result { Sent, Retry, Invalid }
     private Task<Result>? sending;
-    private long next, start, last;
+    private long next, start, last, incidentStart;
+    private Failure first, latest;
+    public string LastIncident { get; private set; } = "";
+    private long? silentSince;
+    public long SilentMs => silentSince is long since ? last - since : 0;
     private ulong lastTarget;
     private uint previous;
     private JobId job;
@@ -37,33 +41,53 @@ internal sealed class GapReports : IDisposable
     public int Sent { get; private set; }
     public GapReport? Last { get; private set; }
 
-    internal static int Reason(bool eligible, uint visible, bool hasPick, bool hasGuide) =>
-        !eligible || visible != 0 ? 0 : !hasPick ? 3 : !hasGuide ? 1 : 2;
-
-    public void Observe(long now, JobId current, bool groups, int reason, uint visible,
-        Func<int,uint,GapReport>? capture, ulong target = 0)
+    public void Observe(long now, JobId current, bool groups, Failure failure, uint visible,
+        Func<Failure,uint,GapReport>? capture, ulong target = 0, bool silent = false)
     {
         if (lastTarget != target || job != current || aoe != groups || now-last > 1000)
         {
             Finish(last, 0);
             previous = 0;
+            silentSince = null;
         }
         lastTarget = target;
         job = current;
         aoe = groups;
         last = now;
-        if (reason == 0 || current == JobId.None)
+        silentSince = silent && current != JobId.None ? silentSince ?? now : null;
+        if (failure.Reason == 0 || current == JobId.None)
         {
             Finish(now, visible);
             previous = visible;
             return;
         }
-        if (!tracking) { tracking = true; start = now; }
+        if (!tracking)
+        {
+            tracking = true;
+            incidentStart = start = now;
+            first = failure;
+        }
+        else if (latest.Reason != failure.Reason || latest.Channel != failure.Channel ||
+                 latest.Check.Button != failure.Check.Button || latest.Check.Adjusted != failure.Check.Adjusted)
+        {
+            // The wire format has one reason and action. Close only a qualified segment.
+            CloseSegment(now, 0);
+            start = now;
+        }
+        latest = failure;
         if (sample == null && now-start >= 1500 && capture != null)
-            sample = capture(reason, previous);
+            sample = capture(failure, previous);
     }
 
     private void Finish(long now, uint recovery)
+    {
+        if (!tracking) return;
+        LastIncident = $"{now-incidentStart}ms · first {first} · last {latest} ({now-start}ms)";
+        CloseSegment(now, recovery);
+        tracking = false;
+    }
+
+    private void CloseSegment(long now, uint recovery)
     {
         if (sample != null)
         {
@@ -72,7 +96,6 @@ internal sealed class GapReports : IDisposable
             queue.Enqueue(Last);
         }
         sample = null;
-        tracking = false;
     }
 
     public void Pump(long now, bool combat)
@@ -123,6 +146,8 @@ internal sealed class GapReports : IDisposable
         inFlight = sample = Last = null;
         tracking = false;
         previous = 0;
+        silentSince = null;
+        LastIncident = "";
         queue.Clear();
         Sent = 0;
     }

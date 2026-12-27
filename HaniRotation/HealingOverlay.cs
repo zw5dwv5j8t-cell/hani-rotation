@@ -69,11 +69,12 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
 
     private const int PartySlots = 15;
 
-    public unsafe void Draw(Heal heal)
+    public unsafe bool Draw(Heal heal)
     {
-        if (!config.PartyHighlights || heal.Rows == 0) return;
+        if (!config.PartyHighlights || heal.Rows == 0) return false;
         var list = (AddonPartyList*)gui.GetAddonByName("_PartyList", 1).Address;
-        if (list == null || !list->AtkUnitBase.IsVisible) return;
+        if (list == null || !list->AtkUnitBase.IsVisible) return false;
+        bool drawn = false;
         for (int i = 0; i < PartySlots; i++)
         {
             if ((heal.Rows & (1 << i)) == 0) continue;
@@ -104,8 +105,9 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
             var bounds = HighlightBounds.PartyRow(new(node->ScreenX, node->ScreenY),
                 node->Width * node->Transform.M11, text.ScreenX,
                 text.ScreenX + width * text.Transform.M11, pitch);
-            HotbarPrototype.DrawHighlight(ImGui.GetForegroundDrawList(), bounds.Min, bounds.Max - bounds.Min,
+            drawn |= HotbarPrototype.DrawHighlight(ImGui.GetForegroundDrawList(), bounds.Min, bounds.Max - bounds.Min,
                 heal.Color(config), config, ImGui.GetTime(), partyRow: true);
         }
+        return drawn;
     }
 }

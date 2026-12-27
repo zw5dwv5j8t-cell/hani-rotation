@@ -22,11 +22,72 @@ internal static class GapChecks
     {
         static void Check(bool ok) { if (!ok) throw new Exception("Gap check failed"); }
         Check(!new Configuration().AutoReport);
-        Check(GapReports.Reason(false,0,false,false)==0);
-        Check(GapReports.Reason(true,0,false,false)==3);
-        Check(GapReports.Reason(true,0,true,false)==1);
-        Check(GapReports.Reason(true,0,true,true)==2);
-        Check(GapReports.Reason(true,11,true,true)==0);
+        var main = new ActionCheck(34627,34627,Availability.Ready);
+        var weave = new ActionCheck(16144,16165,Availability.Ready);
+        var pick = new Guidance(34627,16144,34606);
+        var frame = new Frame(pick, pick, main, weave, default, false);
+        var blue = frame.Slot(16144,0,0);
+        var other = blue | frame.Slot(16144,0,0) | frame.Slot(34606,0,0) |
+            frame.Slot(24284,24284,0) | frame.Slot(7535,0,7535) | Cue.Party;
+        Check(other == (Cue.Secondary | Cue.Approach | Cue.Heal | Cue.Mitigation | Cue.Party));
+        Check(frame.Missing(other) == new Failure(2,Cue.Primary,main));
+        Check(frame.Missing(other | frame.Slot(34627,0,0)) == default);
+        Check(frame.Missing(Cue.None).Reason == 2);
+        var blocked = frame with { Guide = pick.Filter(Availability.Blocked,Availability.Ready,Availability.Distant),
+            Main = main with { Result = Availability.Blocked, Status = 42, Group = 57 } };
+        Check(blocked.Missing(other).Reason == 1 && blocked.Missing(other).Check.Status == 42);
+        var far = frame with { Guide = pick.Filter(Availability.Distant,Availability.Ready,Availability.Blocked) };
+        Check(far.Missing(Cue.Approach) == default && far.Missing(blue).Channel == Cue.Approach);
+        Check((blocked with { Reserved = true }).Missing(blue) == default);
+        Check(default(Frame).Missing(Cue.None).Reason == 3);
+        foreach (uint transition in new uint[]{149,158})
+        {
+            var only = new Guidance(0,transition,0);
+            var f = new Frame(only,only,default,new(transition,transition,Availability.Ready),default,false);
+            Check(f.Missing(Cue.Secondary) == default && f.Missing(Cue.None).Channel == Cue.Secondary);
+        }
+        var one = blocked.Missing(blue);
+        var two = frame.Missing(blue);
+        var three = default(Frame).Missing(Cue.None);
+        GapReport Sample(Failure f,uint prev) => f.Report("0.8.0.7",JobId.Viper,100,false,16144,prev,3,0,9000,[]);
+        Check(Sample(new(2,Cue.Secondary,weave),0) is { action:16144,secondary:0 });
+        if (Environment.GetEnvironmentVariable("HANI_SYNTHETIC") == "1")
+            foreach (var f in new[]{one,two,three})
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(Sample(f,0) with {ms=1500}));
+        foreach(int duration in new[]{1499,1500,1501})
+        {
+            using var r = new GapReports();
+            foreach(int t in new[]{0,800,duration}) r.Observe(t,JobId.Viper,false,one,16144,Sample,10);
+            r.Observe(1510,JobId.Viper,false,default,34627,null,10);
+            Check(r.Pending == (duration < 1500 ? 0 : 1));
+        }
+        foreach(var change in new[]{two,one with { Check = one.Check with { Button = 34628 } },
+            one with { Check = one.Check with { Adjusted = 34628 } }})
+        {
+            using var r = new GapReports();
+            r.Observe(0,JobId.Viper,false,one,0,Sample,10,true);
+            r.Observe(800,JobId.Viper,false,one,0,Sample,10,true);
+            Check(r.SilentMs == 800);
+            r.Observe(1500,JobId.Viper,false,change,16144,Sample,10);
+            Check(r.SilentMs == 0);
+            r.Observe(1510,JobId.Viper,false,default,34627,null,10);
+            Check(r.Pending == 0 && r.LastIncident.Contains("1510ms") && r.LastIncident.Contains("(10ms)"));
+        }
+        using (var r = new GapReports())
+        {
+            foreach(int t in new[]{0,800,1500}) r.Observe(t,JobId.Viper,false,one,16144,Sample,10);
+            foreach(int t in new[]{1600,2400,3100}) r.Observe(t,JobId.Viper,false,two,16144,Sample,10);
+            Check(r.Pending == 1 && r.Last is {reason:1,status:42,ms:1600,recovery:0});
+            r.Observe(3200,JobId.Viper,false,default,34627,null,10);
+            Check(r.Pending == 2 && r.Last is {reason:2,ms:1600,recovery:34627});
+            r.Clear();
+            foreach(int t in new[]{0,900,2000,2900}) r.Observe(t,JobId.Viper,false,one,0,Sample,10);
+            r.Observe(3000,JobId.None,false,default,0,null);
+            Check(r.Pending == 0);
+            foreach(int t in new[]{4000,4900,5600}) r.Observe(t,JobId.Viper,false,one,0,null,10);
+            r.Observe(5700,JobId.None,false,default,0,null);
+            Check(r.Pending == 0);
+        }
         int jobs = 0;
         foreach (var job in Enum.GetValues<JobId>())
         {
@@ -34,17 +95,17 @@ internal static class GapChecks
             jobs++;
             var fake = new Fake();
             using var r = new GapReports(fake);
-            GapReport Capture(int reason, uint prev) => new("0.0.0.0",(uint)job,100,0,reason,Jobs.Probe(job),
+            GapReport Capture(Failure failure, uint prev) => new("0.0.0.0",(uint)job,100,0,failure.Reason,Jobs.Probe(job),
                 0,prev,0,0,3,2000,1,0,9000,[123]);
-            r.Observe(0,job,false,0,11,null);
-            r.Observe(100,job,false,1,0,Capture);
-            r.Observe(900,job,false,1,0,Capture);
-            r.Observe(1400,job,false,0,12,null);
+            r.Observe(0,job,false,default,11,null);
+            r.Observe(100,job,false,one,0,Capture);
+            r.Observe(900,job,false,one,0,Capture);
+            r.Observe(1400,job,false,default,12,null);
             Check(r.Pending == 0);
-            r.Observe(1500,job,false,2,0,Capture);
-            r.Observe(2400,job,false,2,0,Capture);
-            r.Observe(3000,job,false,2,0,Capture);
-            r.Observe(3450,job,false,0,13,null);
+            r.Observe(1500,job,false,two,0,Capture);
+            r.Observe(2400,job,false,two,0,Capture);
+            r.Observe(3000,job,false,two,0,Capture);
+            r.Observe(3450,job,false,default,13,null);
             Check(r.Pending == 1 && r.Last is { previous:12, recovery:13, ms:1950, reason:2 });
             r.Pump(4000,true);
             Check(fake.Calls == 0);
@@ -60,20 +121,20 @@ internal static class GapChecks
             }
             r.Clear();
             Check(r.Pending == 0 && r.Last == null);
-            GapReport Empty(int reason, uint prev) => Capture(reason,prev) with { action=0, status=0, recast=0 };
-            r.Observe(0,job,false,3,0,Empty,10);
-            r.Observe(800,job,false,3,0,Empty,10);
-            r.Observe(900,job,false,3,0,Empty,20);
-            r.Observe(1700,job,false,3,0,Empty,20);
-            r.Observe(1800,JobId.None,false,0,0,null);
+            GapReport Empty(Failure failure, uint prev) => Capture(failure,prev) with { action=0, status=0, recast=0 };
+            r.Observe(0,job,false,three,0,Empty,10);
+            r.Observe(800,job,false,three,0,Empty,10);
+            r.Observe(900,job,false,three,0,Empty,20);
+            r.Observe(1700,job,false,three,0,Empty,20);
+            r.Observe(1800,JobId.None,false,default,0,null);
             Check(r.Pending == 0);
-            r.Observe(1900,job,false,3,0,Empty,20);
-            r.Observe(2700,job,false,3,0,Empty,20);
-            r.Observe(3400,job,false,3,0,Empty,20);
-            r.Observe(3500,JobId.None,false,0,0,null);
+            r.Observe(1900,job,false,three,0,Empty,20);
+            r.Observe(2700,job,false,three,0,Empty,20);
+            r.Observe(3400,job,false,three,0,Empty,20);
+            r.Observe(3500,JobId.None,false,default,0,null);
             Check(r.Pending == 1 && r.Last is { reason:3, action:0, ms:1500, recovery:0 });
         }
         Check(jobs == 21);
-        Console.WriteLine("Gap checks passed for 21 jobs, consent default, threshold, recovery, combat hold, retry and clearing.");
+        Console.WriteLine("Channel, mixed incident and gap checks passed for 21 jobs, consent default, threshold, recovery, combat hold, retry and clearing.");
     }
 }

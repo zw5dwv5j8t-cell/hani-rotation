@@ -18,7 +18,7 @@ internal sealed class MitigationOverlay(IObjectTable objects, ITargetManager tar
     private float lastLeft;
     private bool spent;
 
-    public unsafe (uint Action, bool Urgent) Read(JobId job, bool emergencyShield)
+    public unsafe (uint Action, bool Urgent, uint Requested, bool Incoming) Read(JobId job, bool emergencyShield)
     {
         if (!config.MitigationEnabled || job == JobId.None || client.IsPvP ||
             objects.LocalPlayer is not { IsDead: false } me || (me.StatusFlags & StatusFlags.InCombat) == 0)
@@ -102,6 +102,6 @@ internal sealed class MitigationOverlay(IObjectTable objects, ITargetManager tar
             draw.AddRectFilled(pos - new Vector2(8, 4), pos + size + new Vector2(8, 4), 0xE6101010, 5);
             draw.AddText(pos, ImGui.ColorConvertFloat4ToU32(config.MitigationColor), label);
         }
-        return (retarget ? 0 : button, config.ExtraGlow);
+        return (retarget ? 0 : button, config.ExtraGlow, button, config.ShowIncoming);
     }
 }
