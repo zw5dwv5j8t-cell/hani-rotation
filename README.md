@@ -1,13 +1,19 @@
 # Hani Rotation
 
-Testing build 0.3.0.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard and Machinist. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between main actions. Orange means move closer when ready for melee. You press every button yourself.
+Testing build 0.4.0.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper and Viper. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between main actions. Orange means move closer when ready for melee. You press every button yourself.
 
 Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. On Red Mage, keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 
 ## What to try
 
-Open /hanirotation to see the detected job. All seven jobs share mode and appearance settings. Use visible standard keyboard hotbars with direct actions. The three new physical ranged rotations follow current combat state and effective level. They do not predict cast completion, plan raid burst windows or check every quest unlock.
+Open /hanirotation to see the detected job. All thirteen jobs share mode and appearance settings. Use visible standard keyboard hotbars with direct actions. The melee and physical ranged rotations follow current combat state and effective level. They do not predict cast completion, plan raid burst windows or check every quest unlock.
 
+- Monk follows forms, Fury, Chakra and available Blitz finishers. Start Perfect Balance manually.
+- Dragoon follows combo branches and tracks your damage effect on the target. Check both finishers.
+- Ninja follows combos, Kazematoi and Ninki. Choose your own mudras. Guidance pauses during mudra input and Ten Chi Jin.
+- Samurai builds Sen and highlights Iaijutsu and repeat attacks. Try switching targets after Higanbana.
+- Reaper tracks Death's Design, Soul and Shroud. Check the changing buttons during Enshroud.
+- Viper follows the changing Fangs and Maw buttons, Vice combos and Reawaken. Keep Coil and Den actions visible.
 - Dancer follows steps, finishes, combos, Feathers and Esprit. Keep an enemy targeted throughout the dance. Choose a dance partner yourself.
 - Bard tracks your damage effects on the selected enemy in single-target mode, songs, follow-up attacks and Soul Voice. Group mode prioritizes area attacks.
 - Machinist follows combos, tools, Heat and Battery. Guidance pauses during Flamethrower.

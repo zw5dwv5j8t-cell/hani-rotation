@@ -3,20 +3,20 @@
     "Author": "Hani",
     "Name": "Hani Rotation",
     "InternalName": "HaniRotation",
-    "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard and Machinist guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange a melee action out of range.",
+    "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper and Viper guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange a melee action out of range.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.3.0.0",
+    "TestingAssemblyVersion": "0.4.0.0",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.3.0.0/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.3.0.0/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.3.0.0/HaniRotation.zip",
-    "LastUpdate": 1798375347,
-    "TestingChangelog": "Adds automatic detection and basic single-target and AoE guidance for Dancer, Bard and Machinist. Keep an enemy targeted for dance steps. Open /hanirotation to check your job or change mode."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.4.0.0/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.4.0.0/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.4.0.0/HaniRotation.zip",
+    "LastUpdate": 1798375769,
+    "TestingChangelog": "Adds automatic detection and basic single-target and AoE guidance for Monk, Dragoon, Ninja, Samurai, Reaper and Viper. Ninja pauses during manual mudra sequences. Open /hanirotation to check your job and mode."
   }
 ]

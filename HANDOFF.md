@@ -1,4 +1,10 @@
-# Hani Rotation 0.3.0.0
+# Hani Rotation 0.4.0.0
+
+Same testing feed, no remote main observed. Melee.cs adds manual guidance for Monk, Dragoon, Ninja, Samurai, Reaper and Viper in both modes. All thirteen jobs share appearance and mode. Basic priorities only. Positioning, Ninja signs, Perfect Balance and burst planning stay manual.
+
+Release build clean. 50 melee and 136 previous scenarios passed, plus detection, aliases, appearance, configuration and API 15 ZIP checks. Windows and live game untested. Next use ACCEPTANCE.md to check level sync, changed buttons, job switches, gauge timing and Ninja pauses. Disable via /xlplugins if needed. Previous 0.3.0.0 archive retained.
+
+## Hani Rotation 0.3.0.0
 
 Same testing feed. No main branch observed. Jobs.cs holds detection and button aliases for seven jobs. Ranged.cs adds basic manual Dancer, Bard and Machinist guidance in both modes. Keep an enemy targeted for dance steps. Partner selection stays manual. The four caster rotations and appearance settings are unchanged.
 

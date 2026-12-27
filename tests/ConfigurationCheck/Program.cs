@@ -11,6 +11,7 @@ internal static class Program
     {
         CasterChecks.Run();
         RangedChecks.Run();
+        MeleeChecks.Run();
         var settings = JsonConvert.DeserializeObject<Configuration>("{\"Pulse\":false}")!;
         if ((settings.SizePercent, settings.BorderPixels, settings.GlowPercent) != (100, 2, 75))
             throw new Exception("Legacy slider defaults failed");

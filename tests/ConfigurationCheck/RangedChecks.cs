@@ -14,7 +14,7 @@ internal static class RangedChecks
         }
         foreach (var (id, probe, name) in new (uint, uint, string)[] {
             (38,15989,"Dancer"), (23,97,"Bard"), (31,2866,"Machinist"), (35,7503,"Red Mage"),
-            (41,0,"No supported job active"), (38,15989,"Dancer") })
+            (19,0,"No supported job active"), (38,15989,"Dancer") })
             if (Jobs.Probe((JobId)id) != probe || Jobs.Name((JobId)id) != name)
                 throw new Exception($"Wrong detection for {id}");
         foreach (var (id, button) in new (uint, uint)[] {

@@ -1,12 +1,18 @@
 namespace HaniRotation;
 
-internal enum JobId : uint { None, Bard = 23, Machinist = 31, Dancer = 38, BlackMage = 25, Summoner = 27, RedMage = 35, Pictomancer = 42 }
+internal enum JobId : uint { None, Viper = 41, Reaper = 39, Samurai = 34, Ninja = 30, Dragoon = 22, Monk = 20, Bard = 23, Machinist = 31, Dancer = 38, BlackMage = 25, Summoner = 27, RedMage = 35, Pictomancer = 42 }
 
 internal static class Jobs
 {
     // A basic hostile action for the target check. Unknown jobs never read a gauge.
     public static uint Probe(JobId job) => job switch
     {
+        JobId.Monk => 53,
+        JobId.Dragoon => 75,
+        JobId.Ninja => 2240,
+        JobId.Samurai => 7477,
+        JobId.Reaper => 24373,
+        JobId.Viper => 34606,
         JobId.Bard => 97, JobId.Machinist => 2866, JobId.Dancer => 15989,
         JobId.BlackMage => 142, JobId.Summoner => 163,
         JobId.RedMage => 7503, JobId.Pictomancer => 34650, _ => 0
@@ -14,6 +20,12 @@ internal static class Jobs
 
     public static string Name(JobId job) => job switch
     {
+        JobId.Monk => "Monk",
+        JobId.Dragoon => "Dragoon",
+        JobId.Ninja => "Ninja",
+        JobId.Samurai => "Samurai",
+        JobId.Reaper => "Reaper",
+        JobId.Viper => "Viper",
         JobId.Bard => "Bard", JobId.Machinist => "Machinist", JobId.Dancer => "Dancer",
         JobId.BlackMage => "Black Mage", JobId.Summoner => "Summoner",
         JobId.RedMage => "Red Mage", JobId.Pictomancer => "Pictomancer",
@@ -23,6 +35,20 @@ internal static class Jobs
     // Match upgraded and temporarily transformed actions to their hotbar buttons.
     public static uint Button(uint id) => id switch
     {
+        36945 => 53, 36946 => 54, 36947 => 56, 25767 => 62,
+        36942 or 25761 or 3547 => 36940, 36943 or 25763 or 16474 => 36941,
+        3543 or 3545 or 25765 or 25768 or 25769 or 25882 or 36948 => 25764,
+        16479 => 75, 36954 => 78, 36955 => 87, 25771 => 84, 25772 => 88,
+        25770 => 86, 16478 => 92, 36957 => 2248, 3566 => 2246,
+        36959 => 7401, 36960 => 7402, 36958 => 2258,
+        36963 => 7477, 25780 => 7483, 7487 or 7488 or 7489 or 36965 or 36966 => 7867,
+        16485 or 16486 or 36967 or 36968 => 16483,
+        24395 or 36970 => 24382, 24396 or 36971 => 24383, 24397 or 36972 => 24384,
+        24390 or 24391 or 24399 => 24389, 24400 => 24392, 36973 => 24398,
+        34608 or 34610 or 34612 => 34606, 34609 or 34611 or 34613 => 34607,
+        34616 or 34618 => 34614, 34617 or 34619 => 34615, 34631 => 34626,
+        34634 or 34635 or >= 34640 and <= 34643 => 35920,
+        34636 or 34638 or 34644 => 35921, 34637 or 34639 or 34645 => 35922,
         16495 => 97, 7409 => 98, 7406 => 100, 7407 => 113, 25783 => 106,
         16494 => 36974, 36975 => 110, 25784 => 16496,
         7411 => 2866, 7412 => 2868, 7413 => 2873, 25786 => 2870,

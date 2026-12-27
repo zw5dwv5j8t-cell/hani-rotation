@@ -38,6 +38,85 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
 
             uint combo = am->Combo.Timer > 0 ? Jobs.Button(am->Combo.Action) : 0;
             bool CanWeave(uint id) => weave && Ready(id);
+            if (job is JobId.Monk or JobId.Dragoon or JobId.Ninja or JobId.Samurai or JobId.Reaper or JobId.Viper)
+            {
+                float Buff(uint id)
+                {
+                    foreach (var s in p.StatusList)
+                        if (s.StatusId == id) return s.RemainingTime;
+                    return 0;
+                }
+                float OwnEffect(uint id, uint upgrade = 0)
+                {
+                    if (t is Dalamud.Game.ClientState.Objects.Types.IBattleChara target)
+                        foreach (var s in target.StatusList)
+                            if (s.SourceId == p.EntityId && (s.StatusId == id || s.StatusId == upgrade))
+                                return s.RemainingTime;
+                    return 0;
+                }
+                var melee = new Melee(level, aoe, combo);
+                if (job == JobId.Monk)
+                {
+                    var gmn = gauges.Get<MNKGauge>();
+                    uint chakra = aoe && level >= 40 ? 36941u : 36940u;
+                    uint skill = gmn.Chakra >= 5 && CanWeave(chakra) ? chakra :
+                        CanWeave(7395) ? 7395u : CanWeave(7396) ? 7396u : CanWeave(25766) ? 25766u : 0;
+                    return melee.Monk(Has(108), Has(109), gmn.OpoOpoFury, gmn.RaptorFury, gmn.CoeurlFury,
+                        am->GetAdjustedActionId(25764) != 25764, skill);
+                }
+                if (job == JobId.Dragoon)
+                {
+                    uint skill = Has(1243) && CanWeave(7399) ? 7399u : Has(3844) && CanWeave(7400) ? 7400u :
+                        CanWeave(85) ? 85u : CanWeave(3557) ? 3557u : CanWeave(3555) ? 3555u :
+                        CanWeave(25773) ? 25773u : CanWeave(92) ? 92u : 0;
+                    return melee.Dragoon(Buff(120), OwnEffect(118, 2719), skill);
+                }
+                if (job == JobId.Ninja)
+                {
+                    var nin = gauges.Get<NINGauge>();
+                    uint spender = aoe || level < 68 ? 7401u : 7402u;
+                    uint skill = CanWeave(2258) ? 2258u : CanWeave(2248) ? 2248u :
+                        CanWeave(2246) ? 2246u : nin.Ninki >= 50 && CanWeave(spender) ? spender : 0;
+                    return melee.Ninja(nin.Kazematoi, Has(496) || Has(1186), Has(2690), Has(2723), skill);
+                }
+                if (job == JobId.Samurai)
+                {
+                    var sam = gauges.Get<SAMGauge>();
+                    uint spender = aoe && level >= 62 ? 7491u : 7490u;
+                    uint skill = sam.MeditationStacks >= 3 && CanWeave(16487) ? 16487u :
+                        sam.Kenki >= 25 && CanWeave(spender) ? spender : 0;
+                    bool repeat = am->GetAdjustedActionId(16483) is 16485 or 16486 or 36967 or 36968;
+                    return (melee with { FastBuffMissing = !Has(1299) }).Samurai(sam.HasGetsu, sam.HasKa,
+                        sam.HasSetsu, Has(1233), OwnEffect(1228), repeat, skill);
+                }
+                if (job == JobId.Reaper)
+                {
+                    var rpr = gauges.Get<RPRGauge>();
+                    bool reaver = Has(2587) || Has(3858);
+                    uint spender = aoe && level >= 55 ? 24392u : 24389u;
+                    uint tool = aoe && level >= 65 ? 24381u : 24380u;
+                    uint skill = Has(3857) && CanWeave(36969) ? 36969u :
+                        rpr.VoidShroud >= 2 && CanWeave(spender) ? spender :
+                        reaver || rpr.LemureShroud > 0 ? 0u : CanWeave(24405) ? 24405u :
+                        rpr.Shroud >= 50 && CanWeave(24394) ? 24394u :
+                        rpr.Soul >= 50 && CanWeave(24393) ? 24393u :
+                        rpr.Soul >= 50 && CanWeave(spender) ? spender : 0;
+                    return melee.Reaper(OwnEffect(2586), reaver, Has(2589), rpr.LemureShroud, Has(2591),
+                        level >= 60 && rpr.Soul <= 50 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
+                        Has(3860), skill);
+                }
+                var vpr = gauges.Get<VPRGauge>();
+                uint first = am->GetAdjustedActionId(aoe && level >= 25 ? 34614u : 34606u);
+                bool swift = Has(3647) || Has(3648) || (!Has(3645) && !Has(3646) && Buff(3669) < Buff(3668));
+                bool bane = first == 34618 ? Has(3650) : first == 34610 ? Has(3646) : Has(3648);
+                uint follow = CanWeave(35920) ? 35920u : CanWeave(35921) ? 35921u :
+                    CanWeave(35922) ? 35922u : CanWeave(34647) ? 34647u : 0;
+                uint viceAction = aoe && level >= 70 ? 34623u : 34620u;
+                return melee.Viper(first, Has(3772), swift, bane, vpr.AnguineTribute,
+                    vpr.SerpentOffering >= 50 || Has(3671), vpr.RattlingCoilStacks >= 2, follow,
+                    (int)vpr.DreadCombo, level >= 65 && (am->GetCurrentCharges(viceAction) > 0 || Remaining(viceAction) == 0));
+            }
+
             if (job == JobId.Dancer)
             {
                 var dnc = gauges.Get<DNCGauge>();

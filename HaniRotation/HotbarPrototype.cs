@@ -38,7 +38,11 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
                 var button = Jobs.Button(action.CommandId);
                 // Optional action replacement can put the follow-up on the original key.
-                if ((guide.Primary is >= 15999 and <= 16002 && button is >= 15989 and <= 15996) ||
+                if ((guide.Primary == 36952 && button is 3554 or 3556) ||
+                    (guide.Primary is >= 34627 and <= 34630 && button is 34606 or 34607 or 34614 or 34615 or 34621 or 34622 or 34624 or 34625) ||
+                    (guide.Secondary == 7399 && button == 92) || (guide.Secondary == 7400 && button == 3555) ||
+                    (guide.Primary == 25774 && button == 16493) || (guide.Secondary == 36969 && button == 24394) ||
+                    (guide.Primary is >= 15999 and <= 16002 && button is >= 15989 and <= 15996) ||
                     (button == 107 && guide.Primary == 36976) || (button == 25785 && guide.Primary == 36977) ||
                     (button == 3559 && guide.Secondary == 7404) || (button == 7414 && guide.Primary == 36982) ||
                     (button == 16011 && guide.Primary == 25792) || (button == 15997 && guide.Primary == 36983) ||
