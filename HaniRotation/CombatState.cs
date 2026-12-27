@@ -38,6 +38,54 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
 
             uint combo = am->Combo.Timer > 0 ? Jobs.Button(am->Combo.Action) : 0;
             bool CanWeave(uint id) => weave && Ready(id);
+            var tank = new Tank(level, aoe, combo);
+            if (job == JobId.Paladin)
+            {
+                if (Has(1175)) return default; // Do not break Passage of Arms.
+                bool blades = Has(3019) || am->GetAdjustedActionId(16459) is >= 25748 and <= 25750;
+                uint skill = Has(3831) && CanWeave(7383) ? 7383u :
+                    CanWeave(20) ? 20u : CanWeave(7383) ? 7383u :
+                    CanWeave(23) ? 23u : CanWeave(29) ? 29u : 0;
+                return tank.Paladin(p.CurrentMp, blades, Has(3847), Has(2673) || Has(1368),
+                    Has(1902) || Has(3827) || Has(3828), skill);
+            }
+            if (job == JobId.Warrior)
+            {
+                var beast = gauges.Get<WARGauge>().BeastGauge;
+                float tempest = 0;
+                foreach (var s in p.StatusList)
+                    if (s.StatusId == 2677) tempest = s.RemainingTime;
+                bool chaos = Has(1897), release = Has(1177);
+                uint strike = aoe && level >= 86 ? 25752u : 7387u;
+                uint skill = CanWeave(38) && (level < 50 || tempest > 0 || Has(3901)) ? 38u :
+                    beast <= 50 && !chaos && !release && CanWeave(52) ? 52u :
+                    CanWeave(strike) ? strike : 0;
+                return tank.Warrior(beast, tempest, release, chaos, Has(3834), skill);
+            }
+            if (job == JobId.DarkKnight)
+            {
+                var drk = gauges.Get<DRKGauge>();
+                uint edge = tank.Darkness(p.CurrentMp, drk.HasDarkArts);
+                uint drain = aoe || level < 60 ? 3641u : 3643u;
+                uint skill = edge != 0 && CanWeave(edge) ? edge :
+                    CanWeave(3625) ? 3625u : !Has(3837) && CanWeave(16472) ? 16472u :
+                    CanWeave(25757) ? 25757u : CanWeave(drain) ? drain :
+                    CanWeave(3639) ? 3639u : 0;
+                return tank.DarkKnight(drk.Blood, Has(1972) || Has(3836) ||
+                    am->GetAdjustedActionId(7392) is >= 36928 and <= 36930, Has(3837), skill);
+            }
+            if (job == JobId.Gunbreaker)
+            {
+                int ammo = gauges.Get<GNBGauge>().Ammo;
+                uint fang = am->GetAdjustedActionId(16146);
+                uint chain = fang is 16147 or 16150 ? fang : am->GetAdjustedActionId(36937);
+                uint skill = level >= 70 && am->GetAdjustedActionId(16155) != 16155 && Ready(16155) ? 16155u :
+                    CanWeave(16138) ? 16138u : ammo == 0 && !Has(3840) && CanWeave(16164) ? 16164u :
+                    CanWeave(16159) ? 16159u : CanWeave(16144) ? 16144u : 0;
+                return tank.Gunbreaker(ammo, chain, Has(3840), Has(3886),
+                    level >= 60 && Remaining(16146) == 0, level >= 90 && Remaining(25760) == 0, skill);
+            }
+
             if (job is JobId.Monk or JobId.Dragoon or JobId.Ninja or JobId.Samurai or JobId.Reaper or JobId.Viper)
             {
                 float Buff(uint id)

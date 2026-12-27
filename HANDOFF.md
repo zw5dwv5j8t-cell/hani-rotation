@@ -1,4 +1,10 @@
-# Hani Rotation 0.4.0.0
+# Hani Rotation 0.5.0.0
+
+Same testing feed. No remote main observed. Tanks.cs adds Paladin, Warrior, Dark Knight and Gunbreaker damage priorities, automatic detection and both modes. All seventeen jobs share settings. Stance, mitigation, enemy control and movement remain manual. Primal Rend is manual. Dark Knight reserves MP for The Blackest Night.
+
+Release build clean. 40 tank and 186 previous scenarios passed, plus MP thresholds, detection, aliases, appearance, configuration and API 15 ZIP checks. No Windows or live game test. Next follow ACCEPTANCE.md on a dummy, especially transformed actions, cartridge timing, level sync and both modes. Disable via /xlplugins if needed. Previous 0.4.0.0 archive retained.
+
+## Hani Rotation 0.4.0.0
 
 Same testing feed, no remote main observed. Melee.cs adds manual guidance for Monk, Dragoon, Ninja, Samurai, Reaper and Viper in both modes. All thirteen jobs share appearance and mode. Basic priorities only. Positioning, Ninja signs, Perfect Balance and burst planning stay manual.
 

@@ -1,12 +1,13 @@
 namespace HaniRotation;
 
-internal enum JobId : uint { None, Viper = 41, Reaper = 39, Samurai = 34, Ninja = 30, Dragoon = 22, Monk = 20, Bard = 23, Machinist = 31, Dancer = 38, BlackMage = 25, Summoner = 27, RedMage = 35, Pictomancer = 42 }
+internal enum JobId : uint { None, Paladin = 19, Warrior = 21, DarkKnight = 32, Gunbreaker = 37, Viper = 41, Reaper = 39, Samurai = 34, Ninja = 30, Dragoon = 22, Monk = 20, Bard = 23, Machinist = 31, Dancer = 38, BlackMage = 25, Summoner = 27, RedMage = 35, Pictomancer = 42 }
 
 internal static class Jobs
 {
     // A basic hostile action for the target check. Unknown jobs never read a gauge.
     public static uint Probe(JobId job) => job switch
     {
+        JobId.Paladin => 9, JobId.Warrior => 31, JobId.DarkKnight => 3617, JobId.Gunbreaker => 16137,
         JobId.Monk => 53,
         JobId.Dragoon => 75,
         JobId.Ninja => 2240,
@@ -20,6 +21,8 @@ internal static class Jobs
 
     public static string Name(JobId job) => job switch
     {
+        JobId.Paladin => "Paladin", JobId.Warrior => "Warrior",
+        JobId.DarkKnight => "Dark Knight", JobId.Gunbreaker => "Gunbreaker",
         JobId.Monk => "Monk",
         JobId.Dragoon => "Dragoon",
         JobId.Ninja => "Ninja",
@@ -35,6 +38,13 @@ internal static class Jobs
     // Match upgraded and temporarily transformed actions to their hotbar buttons.
     public static uint Button(uint id) => id switch
     {
+        3539 => 21, 25747 => 29, 36921 or 36922 => 7383,
+        36918 or 36919 => 16460, 25748 or 25749 or 25750 => 16459,
+        3549 or 16465 => 49, 3550 or 16463 => 51, 7389 or 36924 => 38, 36925 => 25753,
+        16469 => 16466, 16470 => 16467, 7390 => 3625, 25755 => 3639,
+        36928 or 36929 or 36930 => 7392, 36931 => 7391,
+        16147 or 16150 => 16146, 16165 => 16144, 36938 or 36939 => 36937,
+        16156 or 16157 or 16158 or 25759 or 36936 => 16155,
         36945 => 53, 36946 => 54, 36947 => 56, 25767 => 62,
         36942 or 25761 or 3547 => 36940, 36943 or 25763 or 16474 => 36941,
         3543 or 3545 or 25765 or 25768 or 25769 or 25882 or 36948 => 25764,

@@ -12,7 +12,7 @@ internal static class CasterChecks
             if (actual != new Guidance(primary, secondary, 0))
                 throw new Exception($"Caster case {count}: expected {primary}/{secondary}, got {actual}");
         }
-        foreach (var (id, probe) in new (uint, uint)[] { (35,7503), (25,142), (27,163), (42,34650), (19,0), (0,0), (35,7503) })
+        foreach (var (id, probe) in new (uint, uint)[] { (35,7503), (25,142), (27,163), (42,34650), (24,0), (0,0), (35,7503) })
             if (Jobs.Probe((JobId)id) != probe) throw new Exception($"Wrong target check for {id}");
         foreach (var (upgrade, button) in new (uint, uint)[] { (36987,7447), (25794,147), (36992,25800),
             (25840,25804), (25834,25884), (36994,163), (25885,25822), (34661,34659),

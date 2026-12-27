@@ -14,7 +14,7 @@ internal static class MeleeChecks
         }
         foreach (var (id, probe, name) in new (uint, uint, string)[] {
             (20,53,"Monk"), (22,75,"Dragoon"), (30,2240,"Ninja"), (34,7477,"Samurai"),
-            (39,24373,"Reaper"), (41,34606,"Viper"), (19,0,"No supported job active"), (20,53,"Monk") })
+            (39,24373,"Reaper"), (41,34606,"Viper"), (24,0,"No supported job active"), (20,53,"Monk") })
             if (Jobs.Probe((JobId)id) != probe || Jobs.Name((JobId)id) != name)
                 throw new Exception($"Detection {id}");
         foreach (var (id, button) in new (uint, uint)[] {

@@ -1,12 +1,19 @@
 # Hani Rotation
 
-Testing build 0.4.0.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper and Viper. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between main actions. Orange means move closer when ready for melee. You press every button yourself.
+Testing build 0.5.0.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight and Gunbreaker. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between main actions. Orange means move closer when ready for melee. You press every button yourself.
 
 Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. On Red Mage, keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 
 ## What to try
 
-Open /hanirotation to see the detected job. All thirteen jobs share mode and appearance settings. Use visible standard keyboard hotbars with direct actions. The melee and physical ranged rotations follow current combat state and effective level. They do not predict cast completion, plan raid burst windows or check every quest unlock.
+Open /hanirotation to see the detected job. All seventeen jobs share mode and appearance settings. Use visible standard keyboard hotbars with direct actions. The tank, melee and physical ranged rotations follow current combat state and effective level. They do not predict cast completion, plan raid burst windows or check every quest unlock.
+
+Tank guidance covers damage only. Choose your own stance, pulls, defensive cooldowns, movement and enemy control.
+
+- Paladin — check Atonement and Confiteor chains, Divine Might and group spells. Guidance pauses during Passage of Arms.
+- Warrior — check Surging Tempest, Beast Gauge and Inner Release. Choose when to jump with Primal Rend yourself, then check Primal Ruination.
+- Dark Knight — check Blood, Delirium and Dark Arts. Edge and Flood suggestions reserve 3,000 MP for The Blackest Night from level 70.
+- Gunbreaker — check cartridges, Gnashing Fang, Continuation, Double Down and Reign of Beasts.
 
 - Monk follows forms, Fury, Chakra and available Blitz finishers. Start Perfect Balance manually.
 - Dragoon follows combo branches and tracks your damage effect on the target. Check both finishers.
