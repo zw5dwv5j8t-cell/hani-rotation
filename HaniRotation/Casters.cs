@@ -88,8 +88,41 @@ internal readonly record struct Summoner(int Level, bool Aoe)
     }
 }
 
+// A single duplicate draw position can occur during movement. Discard stale samples.
+internal struct MotifMovement
+{
+    private System.Numerics.Vector3? last;
+    private long since, observed;
+
+    public bool Stationary(System.Numerics.Vector3? position, long now)
+    {
+        if (position == null || position != last || now - observed > 500) since = now;
+        last = position;
+        observed = now;
+        return position != null && now - since >= 100;
+    }
+}
+
 internal readonly record struct Pictomancer(int Level, bool Aoe)
 {
+    internal static bool UseWhitePaint(int level, int paint) => paint > 0 && (paint >= 5 || level < 90);
+
+    // Keep the blocked pick for diagnostics if no safe replacement exists.
+    internal ActionCheck RecoverHoly(ActionCheck main, uint mp, bool stationary, System.Func<uint,ActionCheck> check)
+    {
+        if (main is not { Button: 34662, Adjusted: 34662, Result: Availability.Blocked } ||
+            mp >= 300 || !stationary || Level < 80) return main;
+
+        // Only the learned, concrete motif matching the empty canvas can replace Holy.
+        if (!Creature && check(34689) is { Result: Availability.Ready, Adjusted: >= 34664 and <= 34667 } creature)
+            return creature;
+        if (!Weapon && check(34690) is { Result: Availability.Ready, Adjusted: 34668 } weapon)
+            return weapon;
+        if (!Landscape && check(34691) is { Result: Availability.Ready, Adjusted: 34669 } landscape)
+            return landscape;
+        return main;
+    }
+
     internal static bool IsTimedSpell(uint id) =>
         id is >= 34653 and <= 34655 or >= 34659 and <= 34661 or 34663 or 34688;
 

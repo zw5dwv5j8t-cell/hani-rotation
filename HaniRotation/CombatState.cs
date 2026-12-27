@@ -28,6 +28,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
     public ActionCheck Range { get; private set; }
     public string Resources { get; private set; } = "";
     private bool diagnostics;
+    private Pictomancer painter;
+    private MotifMovement movement;
     public Guidance Attempt { get; private set; }
     private readonly System.Collections.Generic.HashSet<uint> skipped = new();
 
@@ -77,6 +79,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         FirstCheck = Main = Weave = Range = default;
         zoneAdjusted = 0;
         skipped.Clear();
+        var position = Job == JobId.Pictomancer ? objects.LocalPlayer?.Position : null;
+        bool stationary = movement.Stationary(position, System.Environment.TickCount64);
         var guide = Select(aoe, out uint viperCombo, out bool dancing);
         Original = Attempt = guide;
         if (zoneAdjusted == 0 && guide == default) ZoneTrace = "";
@@ -118,6 +122,11 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         }
 
         FirstCheck = Main = Check(guide.Primary, false);
+        if (Main.Button == 34662 && Main.Result == Availability.Blocked)
+        {
+            Main = painter.RecoverHoly(Main, p.CurrentMp, stationary && !p.IsCasting, id => Check(id, false));
+            guide = guide with { Primary = Main.Button };
+        }
         while (!dancing && guide.RetryWithoutTool(Main.Result) && skipped.Add(guide.Primary))
         {
             // Recompute the weave too (e.g. Reassemble may no longer fit).
@@ -388,14 +397,14 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 return new Dancer(level, aoe, combo, dnc.Esprit, dnc.Feathers)
                 {
                     StandardReady = !skipped.Contains(15997) && Remaining(15997) == 0,
-                    TechnicalReady = !skipped.Contains(15998) && Remaining(15998) == 0,
+                    TechnicalReady = Remaining(15998) == 0,
                     Improvising = improvising,
                     Symmetry = Has(2693) || Has(3017), Flow = Has(2694) || Has(3018),
                     LastDance = Has(3867), Starfall = Has(2700), Tillana = Has(2698), Dawn = Has(3869),
                     Fan3 = Has(1820) && CanWeave(16009), Fan4 = Has(2699) && CanWeave(25791),
                     Fan = dnc.Feathers > 0 && CanWeave(aoe && level >= 50 ? 16008u : 16007u),
                     Flourish = CanWeave(16013), Devilment = CanWeave(16011)
-                }.Decide();
+                }.Decide(skipped.Contains(15998));
             }
 
             if (job == JobId.Bard)
@@ -436,13 +445,13 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     ToolCapped = level >= 94 && am->GetCurrentCharges(tool) >= 2,
                     Drill = !skipped.Contains(tool) && level >= 58 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
                     Anchor = !skipped.Contains(2872) && Remaining(am->GetAdjustedActionId(2872)) == 0,
-                    Saw = !skipped.Contains(25788) && Remaining(25788) == 0, Excavator = Has(3865), FullMetal = Has(3866),
+                    Saw = Remaining(25788) == 0, Excavator = Has(3865), FullMetal = Has(3866),
                     Reassemble = !Has(851) && CanWeave(2876),
                     Robot = !mch.IsRobotActive && CanWeave(2864),
                     Wildfire = am->GetAdjustedActionId(2878) == 2878 && CanWeave(2878),
                     Stabilizer = !Has(3866) && CanWeave(7414), Hypercharge = CanWeave(17209),
                     Gauss = CanWeave(2874), Ricochet = CanWeave(2890)
-                }.Decide();
+                }.Decide(skipped.Contains(25788));
             }
 
             if (job == JobId.BlackMage)
@@ -488,7 +497,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (job != JobId.Pictomancer) return default;
             var pct = gauges.Get<PCTGauge>();
             if (diagnostics) Resources += $"\nPaint {pct.Paint} black {Has(3691)} palette {pct.PalleteGauge} canvases C/W/L {pct.CreatureMotifDrawn}/{pct.WeaponMotifDrawn}/{pct.LandscapeMotifDrawn}";
-            return new Pictomancer(level, aoe)
+            painter = new Pictomancer(level, aoe)
             {
                 Creature = pct.CreatureMotifDrawn, Weapon = pct.WeaponMotifDrawn, Landscape = pct.LandscapeMotifDrawn,
                 Portrait = weave && (pct.MooglePortraitReady || pct.MadeenPortraitReady) && Ready(34676),
@@ -496,9 +505,10 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 Hammer = Has(3680), Subtractive = Has(3674),
                 Palette = weave && (pct.PalleteGauge >= 50 || Has(3690)) && Ready(34683),
                 BlackPaint = pct.Paint > 0 && Has(3691),
-                Paint = pct.Paint > 0 && (pct.Paint >= 5 || level < 90),
+                Paint = Pictomancer.UseWhitePaint(level, pct.Paint),
                 Rainbow = Has(3679), Prism = Has(3681)
-            }.Decide();
+            };
+            return painter.Decide();
         }
 
         var g = gauges.Get<RDMGauge>();

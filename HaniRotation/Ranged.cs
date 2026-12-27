@@ -21,7 +21,7 @@ internal readonly record struct Dancer(int Level, bool Aoe, uint Combo, int Espr
     public bool Flourish { get; init; }
     public bool Devilment { get; init; }
 
-    public Guidance Decide()
+    public Guidance Decide(bool technicalRejected = false)
     {
         if (Improvising) return default;
         if (Dancing)
@@ -33,8 +33,7 @@ internal readonly record struct Dancer(int Level, bool Aoe, uint Combo, int Espr
             Level >= 86 && Fan4 ? 25791u :
             Level >= 72 && Flourish && !Symmetry && !Flow ? 16013u :
             Level >= 30 && Feathers > 0 && Fan ? (groups && Level >= 50 ? 16008u : 16007u) : 0;
-        uint action = Level >= 82 && Tillana ? 15998u :
-            Level >= 70 && TechnicalReady ? 15998u :
+        uint action = !technicalRejected && ((Level >= 82 && Tillana) || (Level >= 70 && TechnicalReady)) ? 15998u :
             Level >= 100 && Dawn && Esprit >= 50 ? 16005u :
             Level >= 90 && Starfall ? 25792u :
             Level >= 92 && LastDance ? 36983u :
@@ -113,13 +112,13 @@ internal readonly record struct Machinist(int Level, bool Aoe, uint Combo, int H
     public bool Gauss { get; init; }
     public bool Ricochet { get; init; }
 
-    public Guidance Decide()
+    public Guidance Decide(bool sawRejected = false)
     {
         bool groups = Aoe && Level >= 18;
         uint action = Overheated && Level >= 35 && (!groups || Level >= 52) ? (groups ? 16497u : 7410u) :
-            Level >= 96 && Excavator ? 25788u :
+            !sawRejected && Level >= 96 && Excavator ? 25788u :
             Level >= 100 && FullMetal ? 36982u :
-            Level >= 90 && Saw ? 25788u :
+            !sawRejected && Level >= 90 && Saw ? 25788u :
             Level >= 58 && Drill && (!groups || Level < 72 || BioblasterRemaining <= 3 || ToolCapped) ? (groups && Level >= 72 ? 16499u : 16498u) :
             Level >= 4 && Anchor && (!groups || Level >= 76) ? 2872u :
             groups ? 2870u :

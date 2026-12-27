@@ -69,6 +69,28 @@ internal static class RangedChecks
         Expect((m with { Overheated = true, Aoe = true, Ricochet = true }).Decide(), 16497, 2890);
         Expect((m with { Excavator = true }).Decide(), 25788);
         Expect((m with { FullMetal = true }).Decide(), 36982);
+        foreach (bool group in new[] { false, true })
+        {
+            var dance = new Dancer(100, group, 0, 0, 0) { Tillana = true, TechnicalReady = true, Fan3 = true };
+            var saw = m with { Aoe = group, Excavator = true, Saw = true, Reassemble = true, Gauss = true };
+            for (int frame = 0; frame < 2; frame++)
+            {
+                var firstDance = dance.Decide();
+                var firstSaw = saw.Decide();
+                Expect(firstDance, 15998, 16009);
+                Expect(firstSaw, 25788, 2876);
+                Expect(dance.Decide(firstDance.RetryWithoutTool(Availability.Blocked)), group ? 15993u : 15989u, 16009);
+                Expect(saw.Decide(firstSaw.RetryWithoutTool(Availability.Blocked)), group ? 2870u : 2866u, 2874);
+            }
+            Expect(dance.Decide(dance.Decide().RetryWithoutTool(Availability.Ready)), 15998, 16009);
+            Expect(saw.Decide(saw.Decide().RetryWithoutTool(Availability.Ready)), 25788, 2876);
+            Expect((dance with { Dancing = true, Technical = true }).Decide(true), 15998);
+            Expect((dance with { Dancing = true, Step = 15999 }).Decide(true), 15999);
+            Expect((dance with { Improvising = true }).Decide(true), 0);
+            Expect((saw with { Anchor = true }).Decide(true), 2872, 2876);
+            Expect((saw with { FullMetal = true }).Decide(true), 36982, 2874);
+            Expect((saw with { Overheated = true }).Decide(), group ? 16497u : 7410u, 2874);
+        }
         Console.WriteLine($"{count} physical ranged scenarios, detection and aliases passed");
     }
 }

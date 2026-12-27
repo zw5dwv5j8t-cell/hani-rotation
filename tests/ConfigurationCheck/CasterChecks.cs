@@ -76,6 +76,49 @@ internal static class CasterChecks
             Expect((lines with { Level = 100, LeyLines = false, Amplifier = true }).Decide(), group ? 162u : 3577u, 25796);
             Expect((lines with { Mp = 0, Manafont = true }).Decide(), 0, 158);
         }
+        var movement = new MotifMovement();
+        var origin = System.Numerics.Vector3.Zero;
+        if (movement.Stationary(origin, 0) || movement.Stationary(origin, 16) ||
+            !movement.Stationary(origin, 100) || movement.Stationary(origin, 700) ||
+            movement.Stationary(origin + System.Numerics.Vector3.UnitX, 800) ||
+            movement.Stationary(null, 900) || movement.Stationary(origin, 1000))
+            throw new Exception("Stale or moving position accepted for a motif");
+        var holy = new ActionCheck(34662, 34662, Availability.Blocked);
+        static ActionCheck Motif(uint button) => new(button, button switch
+        {
+            34689 => 34664u, 34690 => 34668u, 34691 => 34669u, _ => throw new Exception("Unexpected motif")
+        }, Availability.Ready);
+        static ActionCheck NoProbe(uint _) => throw new Exception("Unexpected fallback");
+        foreach (bool group in new[] { false, true })
+        {
+            foreach (int level in new[] { 80, 89, 90, 100 })
+            {
+                var paint = new Pictomancer(level, group) { Paint = Pictomancer.UseWhitePaint(level, 5), Portrait = true };
+                Expect(paint.Decide(), 34662, 34676);
+                Expect((paint with { Paint = Pictomancer.UseWhitePaint(level, 4) }).Decide(),
+                    level < 90 ? 34662u : 34689u, 34676);
+                Expect((paint with { Paint = Pictomancer.UseWhitePaint(level, 0) }).Decide(), 34689, 34676);
+                var weapon = paint with { Creature = true };
+                var landscape = weapon with { Weapon = true };
+                var full = landscape with { Landscape = true };
+                var ready = holy with { Result = Availability.Ready };
+                if (paint.RecoverHoly(holy, 299, true, Motif) != Motif(34689) ||
+                    weapon.RecoverHoly(holy, 0, true, Motif) != Motif(34690) ||
+                    landscape.RecoverHoly(holy, 0, true, Motif) != Motif(34691) ||
+                    full.RecoverHoly(holy, 0, true, NoProbe) != holy ||
+                    paint.RecoverHoly(holy, 300, true, NoProbe) != holy ||
+                    paint.RecoverHoly(holy, 0, false, NoProbe) != holy ||
+                    paint.RecoverHoly(ready, 0, true, NoProbe) != ready ||
+                    paint.RecoverHoly(holy, 0, true, b => Motif(b) with { Result = Availability.Blocked }) != holy ||
+                    paint.RecoverHoly(holy, 0, true, b => Motif(b) with { Adjusted = b }) != holy ||
+                    paint.RecoverHoly(holy, 0, true, b => b == 34689 ? default : Motif(b)) != Motif(34690))
+                    throw new Exception("Unsafe Holy recovery");
+                Expect((paint with { Hammer = true }).Decide(), 34678, 34676);
+                Expect((paint with { Subtractive = true }).Decide(), group ? 34659u : 34653u, 34676);
+                if (level >= 90) Expect((paint with { BlackPaint = true }).Decide(), 34663, 34676);
+                if (level == 100) Expect((paint with { Prism = true }).Decide(), 34681, 34676);
+            }
+        }
         Console.WriteLine($"{count} caster scenarios, job probes and aliases passed");
     }
 }
