@@ -11,16 +11,23 @@ internal sealed class SettingsWindow : Window
     private readonly Func<string> job;
     private readonly PendingSettings edits;
     private readonly Func<bool> openUpdates;
-    private readonly string version = $"v{typeof(Plugin).Assembly.GetName().Version}";
+    private static readonly Version Installed = typeof(Plugin).Assembly.GetName().Version!;
+    private readonly UpdateCheck updates;
     private bool updateFailed;
-    public SettingsWindow(Configuration config, Func<string> job, Action save, Func<bool> openUpdates) : base("Hani Rotation###HaniRotationSettings")
+    public SettingsWindow(Configuration config, Func<string> job, Action save, Func<System.Threading.Tasks.Task<Version?>> query, Func<bool> openUpdates) : base("Hani Rotation###HaniRotationSettings")
     {
         this.job = job;
+        updates = new UpdateCheck(Installed, query);
         this.config = config; edits = new PendingSettings(save); this.openUpdates = openUpdates;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(340, 140), MaximumSize = new Vector2(650, 700) };
-        Flags = ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize;
+        Flags = ImGuiWindowFlags.AlwaysAutoResize;
     }
     public void Flush() => edits.Flush();
+    public override void OnOpen()
+    {
+        updateFailed = false;
+        updates.Refresh(Environment.TickCount64, opened: true);
+    }
     public override void OnClose() => Flush();
 
     public override void Draw()
@@ -65,10 +72,16 @@ internal sealed class SettingsWindow : Window
         ImGui.SameLine();
         if (ImGui.Button("Reset sliders")) { config.ResetSliders(); edits.Changed(); }
         ImGui.Separator();
-        ImGui.TextDisabled(version);
+        updates.Refresh(Environment.TickCount64);
+        ImGui.TextDisabled($"v{Installed}");
         ImGui.SameLine();
-        if (ImGui.Button("Open Dalamud updates")) updateFailed = !openUpdates();
-        if (updateFailed) ImGui.TextUnformatted("Open /xlplugins to update.");
+        ImGui.TextUnformatted(updates.Status);
+        if (updates.Available)
+        {
+            if (ImGui.Button("Update now")) updateFailed = !openUpdates();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Open Hani Rotation in Dalamud to confirm the update.");
+            if (updateFailed) ImGui.TextUnformatted("Open /xlplugins to update.");
+        }
         ImGui.Spacing();
         if (!ImGui.CollapsingHeader("Highlight colors")) return;
         var primary = config.Primary;

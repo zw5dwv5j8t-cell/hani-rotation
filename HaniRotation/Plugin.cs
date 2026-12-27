@@ -23,6 +23,7 @@ public sealed class Plugin : IDalamudPlugin
         var state = new CombatState(objects, targets, gauges, client, player, buddies);
         settings = new SettingsWindow(config, () => Jobs.Name(state.Job) +
             (state.Job == JobId.Gunbreaker ? "\nLast weave: " + state.ZoneTrace + $"\nVisible matches at last Zone prompt: {state.ZoneSlots}" : ""), () => Pi.SavePluginConfig(config),
+            async () => (await Pi.CheckForUpdateAsync().ConfigureAwait(false))?.Version,
             () => Pi.OpenPluginInstallerTo(Dalamud.Interface.PluginInstallerOpenKind.UpdateablePlugins, "Hani Rotation"));
         hotbar = new HotbarPrototype(GameGui, config, state);
         windows.AddWindow(settings);
