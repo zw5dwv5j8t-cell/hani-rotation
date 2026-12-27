@@ -55,6 +55,13 @@ internal static class HealerChecks
         Check((pack with { Level = 81 }).Sage(false,false,true,false),24304);
         Check(pack.Sage(false,false,false,false),24290);
         Check(pack.Sage(true,false,false,false),24297);
+        foreach (bool group in new[] { false, true })
+        foreach (float distance in new[] { 20f, 21f })
+        {
+            var ranged = new Healer(100, group, 10, 7562, distance);
+            Check(ranged.WhiteMage(false, false, false, true), group ? 139u : 119u, distance <= 20 ? 3571u : 7562u);
+            Check(ranged.Astrologian(false, false, true), group ? 3615u : 3596u, distance <= 20 ? 37022u : 7562u);
+        }
         Console.WriteLine($"{count} healer scenarios, detection, effect ownership and button aliases passed.");
     }
 }

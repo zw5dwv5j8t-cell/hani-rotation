@@ -94,7 +94,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                             duration = System.Math.Max(duration, effect.RemainingTime);
 
                 var healer = new Healer(level, aoe, duration,
-                    level >= 14 && p.CurrentMp <= 7000 && CanWeave(7562) ? 7562u : 0);
+                    level >= 14 && p.CurrentMp <= 7000 && CanWeave(7562) ? 7562u : 0,
+                    System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius);
                 if (job == JobId.WhiteMage)
                     return healer.WhiteMage(gauges.Get<WHMGauge>().BloodLily >= 3, Has(3879),
                         CanWeave(136), CanWeave(3571));
@@ -122,7 +123,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 bool blades = Has(3019) || am->GetAdjustedActionId(16459) is >= 25748 and <= 25750;
                 uint skill = Has(3831) && CanWeave(36922) ? 36922u :
                     CanWeave(20) ? 20u : CanWeave(7383) ? 7383u :
-                    CanWeave(23) ? 23u : CanWeave(29) ? 29u : 0;
+                    tank.SpiritsOrCircle(CanWeave(29), CanWeave(23));
                 return tank.Paladin(p.CurrentMp, blades, Has(3847), Has(2673) || Has(1368),
                     Has(1902) || Has(3827) || Has(3828), skill);
             }
@@ -331,7 +332,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     Thunder = thunder, Paradox = blm.IsParadoxActive, Firestarter = Has(165),
                     Star = blm.AstralSoulStacks >= 6, Polyglot = blm.PolyglotStacks > 0,
                     TransposeReady = !p.IsCasting && Ready(149),
-                    Manafont = combat && !p.IsCasting && Ready(158), Amplifier = weave && Ready(25796)
+                    Manafont = combat && !p.IsCasting && Ready(158), Amplifier = weave && Ready(25796),
+                    LeyLines = weave && !Has(737) && am->GetAdjustedActionId(3573) == 3573 && Ready(3573)
                 }.Decide();
             }
 

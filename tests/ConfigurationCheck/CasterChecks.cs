@@ -67,6 +67,15 @@ internal static class CasterChecks
         Expect((pct with { BlackPaint = true }).Decide(), 34663);
         Expect((pct with { Rainbow = true }).Decide(), 34688);
         Expect((pct with { Prism = true }).Decide(), 34681);
+        foreach (bool group in new[] { false, true })
+        {
+            var lines = new BlackMage(52, group, 10000, true, false, 0) { LeyLines = true };
+            Expect(lines.Decide(), group ? 162u : 141u, 3573);
+            Expect((lines with { Level = 51 }).Decide(), group ? 162u : 141u);
+            Expect((lines with { Level = 100, Amplifier = true }).Decide(), group ? 162u : 3577u, 3573);
+            Expect((lines with { Level = 100, LeyLines = false, Amplifier = true }).Decide(), group ? 162u : 3577u, 25796);
+            Expect((lines with { Mp = 0, Manafont = true }).Decide(), 0, 158);
+        }
         Console.WriteLine($"{count} caster scenarios, job probes and aliases passed");
     }
 }

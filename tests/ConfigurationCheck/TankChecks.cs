@@ -79,6 +79,15 @@ internal static class TankChecks
         Check(t.Gunbreaker(0,0,false,true,false,false,0),16153);
         Check(t.Gunbreaker(0,0,true,false,false,false,0),36937);
         Check(t.Gunbreaker(0,36939,false,false,false,false,0),36937);
+        foreach (bool group in new[] { false, true })
+        foreach (bool spirits in new[] { false, true })
+        foreach (bool circle in new[] { false, true })
+        {
+            var paladin = new Tank(100, group, 0);
+            uint expected = group && circle ? 23u : spirits ? 29u : circle ? 23u : 0;
+            Check(paladin.Paladin(0, false, false, false, false, paladin.SpiritsOrCircle(spirits, circle)),
+                group ? 7381u : 9u, expected);
+        }
         Console.WriteLine($"{count} tank scenarios, MP reserve, detection and button aliases passed.");
     }
 }

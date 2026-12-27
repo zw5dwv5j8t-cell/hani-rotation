@@ -3,6 +3,9 @@ namespace HaniRotation;
 // Offensive priorities only. The player controls pulls, positioning, stance and mitigation.
 internal readonly record struct Tank(int Level, bool Aoe, uint Combo)
 {
+    public uint SpiritsOrCircle(bool spirits, bool circle) =>
+        spirits && (!Aoe || !circle) ? 29u : circle ? 23u : 0;
+
     public Guidance Paladin(uint mp, bool blades, bool goring, bool holy, bool oath, uint ability)
     {
         bool groups = Aoe && Level >= 6;

@@ -9,6 +9,7 @@ internal readonly record struct BlackMage(int Level, bool Aoe, uint Mp, bool Fir
     public bool Polyglot { get; init; }
     public bool TransposeReady { get; init; }
     public bool Manafont { get; init; }
+    public bool LeyLines { get; init; }
     public bool Amplifier { get; init; }
     public Guidance Decide()
     {
@@ -16,6 +17,7 @@ internal readonly record struct BlackMage(int Level, bool Aoe, uint Mp, bool Fir
         uint cold = Aoe && Level >= 12 ? 25793u : Level >= 35 ? 154u : 142u;
         uint hot = groups ? 147u : Level >= 35 ? 152u : 141u;
         uint ability = Fire && Mp < 800 && Level >= 30 && Manafont ? 158u :
+            Level >= 52 && LeyLines ? 3573u :
             Level >= 86 && Amplifier && !Polyglot && (Fire || Ice) ? 25796u : 0;
         uint spell;
         if (Level >= 100 && Fire && Star) return new(36989, 0, 0);
