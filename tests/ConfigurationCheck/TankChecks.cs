@@ -57,6 +57,11 @@ internal static class TankChecks
         if (low.Darkness(10000,false)!=0 || t.Darkness(5999,false)!=0 || t.Darkness(6000,false)!=16467 ||
             a.Darkness(0,true)!=16466 || (t with {Level=35}).Darkness(3000,false)!=16466 ||
             (t with {Level=69}).Darkness(3000,false)!=16467) throw new Exception("Dark Knight reserve");
+        if (Tank.ZoneAction(79) != 16144 || Tank.ZoneAction(80) != 16165 ||
+            Jobs.Button(Tank.ZoneAction(100)) != Jobs.Button(16144))
+            throw new Exception("Zone upgrade or hotbar identity");
+        Check(t.Gunbreaker(0,0,false,false,false,false,16144).Filter(
+            Availability.Ready, Availability.Ready, Availability.Blocked),16137,16144);
         Check(low.Gunbreaker(0,0,false,false,false,false,0),16137);
         Check((t with {Combo=16137}).Gunbreaker(0,0,false,false,false,false,0),16139);
         Check((t with {Combo=16139}).Gunbreaker(1,0,false,false,true,true,0),16145);

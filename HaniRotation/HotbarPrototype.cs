@@ -18,6 +18,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
     {
         if (!config.Enabled) return;
         var guide = state.Read(config.Aoe);
+        if (guide.Secondary == 16144) state.ZoneSlots = 0;
         if (guide == default) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
@@ -63,6 +64,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 // The slot container includes padding. Use the actual icon's screen
                 // transform, which already incorporates the hotbar and HUD scales.
                 ref var node = ref icon->AtkResNode;
+                if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
                 var c = button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;

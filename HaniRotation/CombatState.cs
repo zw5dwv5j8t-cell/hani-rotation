@@ -8,11 +8,17 @@ namespace HaniRotation;
 
 internal sealed class CombatState(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies)
 {
+    public string ZoneTrace { get; private set; } = "";
+    public int ZoneSlots { get; set; }
+    private uint zoneAdjusted;
+
     public JobId Job => player.IsLoaded ? (JobId)(objects.LocalPlayer?.ClassJob.RowId ?? 0) : JobId.None;
 
     public unsafe Guidance Read(bool aoe)
     {
+        zoneAdjusted = 0;
         var guide = Select(aoe);
+        if (zoneAdjusted == 0 && guide == default) ZoneTrace = "";
         if (guide == default) return default;
         var p = objects.LocalPlayer;
         var t = targets.Target;
@@ -22,7 +28,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         Availability Check(uint button, bool ability)
         {
             if (button == 0) return Availability.Blocked;
-            uint id = am->GetAdjustedActionId(button);
+            uint id = button == 16144 && ability ? Tank.ZoneAction(player.EffectiveLevel)
+                : am->GetAdjustedActionId(button);
             if (id == 0) return Availability.Blocked;
             // Group 58 in the sheet is zero-based 57 in ActionManager. Ignore only
             // the shared GCD for previews. Retain independent charge/recast checks.
@@ -32,7 +39,10 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
             bool blocked = reach != 0 &&
                 ActionManager.GetActionInRangeOrLoS(id, (GameObject*)p.Address, (GameObject*)t.Address) != 0;
-            return Guidance.Check(id, status, distance, reach, blocked);
+            var result = Guidance.Check(id, status, distance, reach, blocked);
+            if (ability && button == 16144)
+                ZoneTrace = $"Zone {id} (adjusted {zoneAdjusted}) · status {status} · {result}";
+            return result;
         }
 
         return guide.Filter(Check(guide.Primary, false), Check(guide.Secondary, true),
@@ -144,11 +154,15 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (job == JobId.Gunbreaker)
             {
                 int ammo = gauges.Get<GNBGauge>().Ammo;
+                zoneAdjusted = am->GetAdjustedActionId(16144);
+                uint zoneStatus = weave ? am->GetActionStatus(ActionType.Action, Tank.ZoneAction(level)) : uint.MaxValue;
                 uint fang = am->GetAdjustedActionId(16146);
                 uint chain = fang is 16147 or 16150 ? fang : am->GetAdjustedActionId(36937);
                 uint skill = level >= 70 && am->GetAdjustedActionId(16155) != 16155 && Ready(16155) ? 16155u :
                     CanWeave(16138) ? 16138u : ammo == 0 && !Has(3840) && CanWeave(16164) ? 16164u :
-                    CanWeave(16159) ? 16159u : CanWeave(16144) ? 16144u : 0;
+                    CanWeave(16159) ? 16159u : weave && zoneStatus == 0 ? 16144u : 0;
+                if (weave)
+                    ZoneTrace = $"Zone {Tank.ZoneAction(level)} (adjusted {zoneAdjusted}) · status {zoneStatus} · pick {skill}";
                 return tank.Gunbreaker(ammo, chain, Has(3840), Has(3886),
                     level >= 60 && Remaining(16146) == 0, level >= 90 && Remaining(25760) == 0, skill);
             }
