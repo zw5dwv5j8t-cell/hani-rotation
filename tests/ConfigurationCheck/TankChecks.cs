@@ -62,6 +62,11 @@ internal static class TankChecks
             throw new Exception("Zone upgrade or hotbar identity");
         Check(t.Gunbreaker(0,0,false,false,false,false,16144).Filter(
             Availability.Ready, Availability.Ready, Availability.Blocked),16137,16144);
+        foreach (var mode in new[] { t, a })
+        foreach (var (zone, bow, expected) in new (bool,bool,uint)[] {
+            (true,true,mode.Aoe ? 16159u : 16144u), (true,false,16144), (false,true,16159), (false,false,0) })
+            Check(mode.Gunbreaker(0,0,false,false,false,false,mode.ZoneOrBowShock(zone,bow)),
+                mode.Aoe ? 16141u : 16137u, expected);
         Check(low.Gunbreaker(0,0,false,false,false,false,0),16137);
         Check((t with {Combo=16137}).Gunbreaker(0,0,false,false,false,false,0),16139);
         Check((t with {Combo=16139}).Gunbreaker(1,0,false,false,true,true,0),16145);

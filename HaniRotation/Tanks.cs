@@ -48,6 +48,9 @@ internal readonly record struct Tank(int Level, bool Aoe, uint Combo)
     // Keep hotbar matching on the base button, even when checking the upgrade directly.
     public static uint ZoneAction(int level) => level >= 80 ? 16165u : 16144u;
 
+    public uint ZoneOrBowShock(bool zone, bool bow) =>
+        zone && (!Aoe || !bow) ? 16144u : bow ? 16159u : 0u;
+
     public Guidance Gunbreaker(int ammo, uint chain, bool reign, bool sonic, bool gnash, bool doubleDown, uint ability)
     {
         bool groups = Aoe && Level >= 10;

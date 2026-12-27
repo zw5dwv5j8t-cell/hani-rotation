@@ -160,7 +160,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 uint chain = fang is 16147 or 16150 ? fang : am->GetAdjustedActionId(36937);
                 uint skill = level >= 70 && am->GetAdjustedActionId(16155) != 16155 && Ready(16155) ? 16155u :
                     CanWeave(16138) ? 16138u : ammo == 0 && !Has(3840) && CanWeave(16164) ? 16164u :
-                    CanWeave(16159) ? 16159u : weave && zoneStatus == 0 ? 16144u : 0;
+                    tank.ZoneOrBowShock(weave && zoneStatus == 0, CanWeave(16159));
                 if (weave)
                     ZoneTrace = $"Zone {Tank.ZoneAction(level)} (adjusted {zoneAdjusted}) · status {zoneStatus} · pick {skill}";
                 return tank.Gunbreaker(ammo, chain, Has(3840), Has(3886),
