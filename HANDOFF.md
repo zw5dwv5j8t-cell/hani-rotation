@@ -1,3 +1,9 @@
+# Hani Rotation 0.6.2.0 · testing only
+
+Based on 222347d. Guard command removal after failed registration, defer slider saves until release or close/unload, skip pet overlays and distinguish Paladin and Red Mage follow-up buttons. All actions remain manual.
+
+Locked restore and Release rebuild passed with zero warnings and errors. 67 audit checks and 250 scenarios passed, plus settings and geometry checks. All three testing feed links target repository/0.6.2.0/HaniRotation.zip. API 15 ZIP integrity, DLL and dependency comparison passed. SHA-256 e18d0814f4a955d6e3097bf07665d66f447713aef384d82516cc2cf7d0161310. Previous packages retained. No main merge or public release. Next run the first in-game test in ACCEPTANCE.md with only the testing copy enabled. Windows and live client behavior remain unverified.
+
 # Hani Rotation 0.6.1.0 · testing only
 
 Approved P0 and P1 update from 668e02e for testing only. No main merge, tag or public release. repo.json points all three downloads to repository/0.6.1.0/HaniRotation.zip. SHA-256 296ef2ef42f3a5eec45f884127c214ec01ee3741fd0b3595312435471e49b39f. The local development ZIP matches. Load only one copy. Previous testing packages retained.

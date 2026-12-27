@@ -1,6 +1,17 @@
+# Hani Rotation first in-game test
+
+Disable any development copy and install or update to 0.6.2.0 through /xlplugins. Load only one copy.
+
+1. Start on your usual job at a training dummy. Try single-target and AoE guidance. Press each action yourself. Clear the target and check that highlights disappear.
+2. Open /hanirotation. Drag size and glimmer sliders, close settings and reload the plugin. Check that the command still opens settings and your changes survived.
+3. Switch jobs out of combat. Check the job name and highlights. If you play a healer, target a friendly player and check that damage highlights disappear.
+4. If available, try Red Mage or Paladin with follow-ups on separate buttons and then combined. Check that the lit icon is the usable action. If a pet bar replaces a normal bar, look for highlights over unrelated pet commands.
+
+Stop and disable the plugin if it causes errors, stuttering or persistent wrong highlights. Record the job, level, mode, action and a screenshot if possible.
+
 # Twenty-one-job testing pass
 
-Update to 0.6.1.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
+Update to 0.6.2.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
 
 Healer guidance covers damage against enemies. Healing, shields, resurrection and party targeting remain manual. Try each healer against a dummy, then target a party member and check that highlights disappear.
 
@@ -32,7 +43,7 @@ Tank guidance covers damage only. Choose your own stance, pulls, defensive coold
 
 ## A few minutes as Red Mage
 
-1. Open /xlplugins and install or update Hani Rotation to 0.6.1.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
+1. Open /xlplugins and install or update Hani Rotation to 0.6.2.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
 2. Stand a few steps away from a training dummy and target it. Press the green button. Watch for the suggestion to change during a cast. Try a different spell and see whether the next suggestion still makes sense.
 3. Blue marks abilities to use between spells. Keep Swiftcast, Fleche, Contre Sixte, Engagement, Acceleration, Embolden and Manafication visible if unlocked. Keep casting green while both mana bars fill.
 4. At level 50 or above, build at least 50 of both colors at a distance. Look for orange on Riposte. Walk close and follow green through the melee combo and any finishers you have unlocked.
@@ -54,7 +65,7 @@ Reopen the game to check that custom values persist. Check both moving glints an
 
 ## Testing build regression trial
 
-Verify 0.6.1.0 in the testing feed and disable any duplicate development copy. Keep all actions manual.
+Verify 0.6.2.0 in the testing feed and disable any duplicate development copy. Keep all actions manual.
 
 - Check a basic melee attack at 3 and 10 yalms, a blocked line of sight, insufficient MP, a locked skill and a rolling global cooldown. Confirm that green previews survive the shared cooldown and disappear for unavailable actions. Check Holy at 8 and 20 yalms.
 - At Samurai 35 and 44, keep a healthy Higanbana, swap targets and switch modes. Check Shifu and the Kasha route at 44. At 100 check Ikishoten, Zanshin and both Namikiri strikes.

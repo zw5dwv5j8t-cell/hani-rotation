@@ -6,17 +6,17 @@
     "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange an action out of range.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.6.1.0",
+    "TestingAssemblyVersion": "0.6.2.0",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.1.0/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.1.0/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.1.0/HaniRotation.zip",
-    "LastUpdate": 1798377443,
-    "TestingChangelog": "Checks action availability and range, improves synced Samurai and Reaper burst guidance, and fixes Red Mage, Black Mage, Machinist, Dancer and melee priorities. All actions remain manual."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.0/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.0/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.0/HaniRotation.zip",
+    "LastUpdate": 1798377705,
+    "TestingChangelog": "Corrects Paladin and Red Mage follow-up highlights, skips pet bars, saves slider changes after dragging and protects command registration on reload. All actions remain manual."
   }
 ]

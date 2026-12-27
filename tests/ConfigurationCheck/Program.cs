@@ -93,10 +93,10 @@ internal static class Program
         var burst = pair with { Black = 12, Swift = false, Fleche = false };
         Check(burst, 7503, 7520);
         Check(burst with { Buffed = true, Vice = 25 }, 7503, 7521);
-        Check(burst with { Buffed = true, Vice = 25, Swordplay = true }, 7504, 7520);
+        Check(burst with { Buffed = true, Vice = 25, Swordplay = true }, 7504, 37005);
         Check(burst with { Buffed = true, Combo = 45960 }, 7512, 7519);
         Check(burst with { Buffed = true, Combo = 45961 }, 7516, 7519);
-        Check(burst with { Buffed = true, Prefulgence = 8 }, 7503, 7521);
+        Check(burst with { Buffed = true, Prefulgence = 8 }, 7503, 37007);
         Check(ready with { Combat = true, InRange = true, EmboldenIn = 8 }, 7503);
         Check(ready with { Combat = true, InRange = true, EmboldenIn = 8, Black = 90 }, 7504);
         Check(start with { Fire = true, Stone = true, FireTime = 15, StoneTime = 3 }, 7511);

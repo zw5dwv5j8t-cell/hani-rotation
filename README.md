@@ -1,6 +1,6 @@
 # Hani Rotation
 
-Testing build 0.6.1.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage. Other jobs show no guidance. Target a training dummy and follow the green button. Blue suggests an ability between main actions or a standalone transition such as Transpose. Orange means the selected target is out of reach, including for area attacks centered on you. You press every button yourself.
+Testing build 0.6.2.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage. Other jobs show no guidance. Target a training dummy and follow the green button. Blue suggests an ability between main actions or a standalone transition such as Transpose. Orange means the selected target is out of reach, including for area attacks centered on you. You press every button yourself.
 
 Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. On Red Mage, keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 

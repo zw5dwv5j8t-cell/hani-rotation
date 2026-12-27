@@ -92,8 +92,8 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
         if (burst && Vice <= 0 && (Level < 60 || ready || ManaficationIn <= 0 || chain || Swordplay)) return 7520;
         if (free && Prefulgence <= 0 && (Level < 100 || !ready || Black < 80 && White < 80)
             && (Buffed || EmboldenIn > 12 || burst)) return 7521;
-        if (Level >= 100 && Prefulgence > 0 && (Buffed || EmboldenIn + 3 >= Prefulgence)) return 7521;
-        if (Level >= 92 && Vice > 0) return 7520;
+        if (Level >= 100 && Prefulgence > 0 && (Buffed || EmboldenIn + 3 >= Prefulgence)) return 37007;
+        if (Level >= 92 && Vice > 0) return 37005;
         if (Groups && Level >= 56 && Contre) return 7519;
         if (Level >= 45 && Fleche) return 7517;
         if (Level >= 56 && Contre) return 7519;

@@ -110,7 +110,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             {
                 if (Has(1175)) return default; // Do not break Passage of Arms.
                 bool blades = Has(3019) || am->GetAdjustedActionId(16459) is >= 25748 and <= 25750;
-                uint skill = Has(3831) && CanWeave(7383) ? 7383u :
+                uint skill = Has(3831) && CanWeave(36922) ? 36922u :
                     CanWeave(20) ? 20u : CanWeave(7383) ? 7383u :
                     CanWeave(23) ? 23u : CanWeave(29) ? 29u : 0;
                 return tank.Paladin(p.CurrentMp, blades, Has(3847), Has(2673) || Has(1368),

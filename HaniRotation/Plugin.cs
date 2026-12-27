@@ -15,6 +15,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     private readonly HotbarPrototype hotbar;
     private readonly Configuration config;
+    private bool commandRegistered;
 
     public Plugin(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies)
     {
@@ -24,7 +25,7 @@ public sealed class Plugin : IDalamudPlugin
             () => Pi.OpenPluginInstallerTo(Dalamud.Interface.PluginInstallerOpenKind.UpdateablePlugins, "Hani Rotation"));
         hotbar = new HotbarPrototype(GameGui, config, state);
         windows.AddWindow(settings);
-        Commands.AddHandler("/hanirotation", new CommandInfo(OnCommand) { HelpMessage = "Open Hani Rotation settings." });
+        commandRegistered = Commands.AddHandler("/hanirotation", new CommandInfo(OnCommand) { HelpMessage = "Open Hani Rotation settings." });
         Pi.UiBuilder.Draw += Draw;
         Pi.UiBuilder.OpenConfigUi += OpenSettings;
     }
@@ -36,7 +37,12 @@ public sealed class Plugin : IDalamudPlugin
     {
         Pi.UiBuilder.Draw -= Draw;
         Pi.UiBuilder.OpenConfigUi -= OpenSettings;
-        Commands.RemoveHandler("/hanirotation");
+        if (commandRegistered)
+        {
+            Commands.RemoveHandler("/hanirotation");
+            commandRegistered = false;
+        }
         windows.RemoveAllWindows();
+        settings.Flush();
     }
 }

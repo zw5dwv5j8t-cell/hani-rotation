@@ -23,3 +23,17 @@ public sealed class Configuration : IPluginConfiguration
     public static Vector4 DefaultSecondary => new(0.20f, 0.55f, 1f, 1f);
     public static Vector4 DefaultMelee => new(1f, 0.55f, 0.10f, 1f);
 }
+
+// Keep live previews in memory until the edit ends, including close or unload.
+internal sealed class PendingSettings(Action save)
+{
+    private bool dirty;
+    public void Changed() => dirty = true;
+
+    public void Flush()
+    {
+        if (!dirty) return;
+        save();
+        dirty = false;
+    }
+}

@@ -13,6 +13,26 @@ internal static class AuditChecks
             count++;
         }
 
+        int saves = 0;
+        var pending = new PendingSettings(() => saves++);
+        pending.Flush();
+        Require(saves == 0, "no write on unchanged close");
+        for (int i = 0; i < 100; i++) pending.Changed();
+        Require(saves == 0, "no writes during drag");
+        pending.Flush();
+        pending.Flush();
+        Require(saves == 1, "edit completion and close save once");
+        pending.Changed();
+        pending.Flush();
+        Require(saves == 2, "unload during next drag");
+
+        foreach (var (parent, child) in new (uint,uint)[] { (7520,37005), (7521,37007), (36921,36922) })
+        {
+            Require(Jobs.DisplayButton(parent) == Jobs.Button(parent), "unchanged parent");
+            Require(Jobs.DisplayButton(child) == child && Jobs.DisplayButton(parent) != child,
+                "transformed or separately bound follow-up");
+        }
+
         var holy = new Healer(100, true, 0).WhiteMage(false, false, false, false);
         Require(holy.Filter(Guidance.Check(25860, 0, 20, 0, false), Blocked, Blocked)
             == new Guidance(0, 0, 139), "Holy III outside radius");

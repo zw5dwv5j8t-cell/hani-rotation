@@ -27,7 +27,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         foreach (var name in Names)
         {
             var bar = (AddonActionBarBase*)gui.GetAddonByName(name, 1).Address;
-            if (bar == null || !bar->AtkUnitBase.IsVisible || !Visible(bar->AtkUnitBase.RootNode)) continue;
+            if (bar == null || bar->DisplayPetBar || !bar->AtkUnitBase.IsVisible || !Visible(bar->AtkUnitBase.RootNode)) continue;
             var id = bar->RaptureHotbarId;
             if (id >= bars->Hotbars.Length) continue;
             var slots = bar->ActionBarSlotVector.AsSpan();
@@ -38,7 +38,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
                 var button = Jobs.Button(action.CommandId);
                 // Optional action replacement can put the follow-up on the original key.
-                if (Jobs.IsFollowUp(button, guide) || (guide.Primary == 37009 && button == 136) || (guide.Secondary == 37012 && button == 7436) ||
+                if (button is 7383 or 7520 or 7521 || Jobs.IsFollowUp(button, guide) || (guide.Primary == 37009 && button == 136) || (guide.Secondary == 37012 && button == 7436) ||
                     (guide.Secondary == 37029 && button == 16552) ||
                     (guide.Primary == 3538 && button == 20) || (guide.Primary == 16153 && button == 16138) ||
                     (guide.Primary == 36932 && button == 16472) || (guide.Primary == 36937 && button == 16164) ||
@@ -54,7 +54,8 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     (button == 142 && guide.Primary == 141))
                 {
                     var actions = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
-                    if (actions != null) button = Jobs.Button(actions->GetAdjustedActionId(button));
+                    if (actions == null) continue;
+                    button = Jobs.DisplayButton(actions->GetAdjustedActionId(action.CommandId));
                 }
                 if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach)) continue;
                 var icon = slots[i].Icon;

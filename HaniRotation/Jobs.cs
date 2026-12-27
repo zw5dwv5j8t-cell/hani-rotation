@@ -38,6 +38,14 @@ internal static class Jobs
         _ => "No supported job active"
     };
 
+    // Combo history uses parent IDs, but a separate follow-up key must match
+    // the action currently displayed on that slot, in either replacement mode.
+    public static uint DisplayButton(uint adjusted) => adjusted switch
+    {
+        36922 or 37005 or 37007 => adjusted,
+        _ => Button(adjusted)
+    };
+
     public static bool IsFollowUp(uint parent, Guidance guide) => parent switch
     {
         25766 => guide.Primary == 36949,
