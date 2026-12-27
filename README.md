@@ -1,6 +1,6 @@
 # Hani Rotation
 
-Red Mage single-target and AoE preview 0.1.5.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
+Red Mage single-target and AoE preview 0.1.6.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
 
 Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. Keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 
@@ -25,4 +25,6 @@ Use .NET 10, Dalamud.NET.Sdk 15.0.0, and a compatible API 15 Dalamud installatio
 The repository currently has no selected license; public availability does not grant reuse rights. The custom plugin repository contains a testing-only prototype; no production release has been published.
 For future updates, open /hanirotation and select **Open Dalamud updates**. Choose Update if Hani Rotation appears.
 
-Open /hanirotation and uncheck **Gently pulse highlights** to return to a steady glow.
+Open /hanirotation and uncheck **Pulse and glimmer** to return to a steady glow.
+
+Under Highlights, drag Size, Border thickness and Glow to preview changes. Above 100% the outline extends beyond the icon. Zero glow leaves a steady border. Reset sliders restores 100%, 2 px and 75% without changing colors or animation.

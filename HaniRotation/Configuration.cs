@@ -10,6 +10,11 @@ public sealed class Configuration : IPluginConfiguration
     public int Version { get; set; } = 1;
     public bool Enabled { get; set; } = true;
     public bool Pulse { get; set; } = true;
+    private int sizePercent = 100, borderPixels = 2, glowPercent = 75;
+    public int SizePercent { get => sizePercent; set => sizePercent = Math.Clamp(value, 70, 120); }
+    public int BorderPixels { get => borderPixels; set => borderPixels = Math.Clamp(value, 1, 5); }
+    public int GlowPercent { get => glowPercent; set => glowPercent = Math.Clamp(value, 0, 100); }
+    public void ResetSliders() => (SizePercent, BorderPixels, GlowPercent) = (100, 2, 75);
     public bool Aoe { get; set; }
     public Vector4 Primary { get; set; } = DefaultPrimary;
     public Vector4 Secondary { get; set; } = DefaultSecondary;

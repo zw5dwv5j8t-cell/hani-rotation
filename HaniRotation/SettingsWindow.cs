@@ -15,15 +15,13 @@ internal sealed class SettingsWindow : Window
     public SettingsWindow(Configuration config, Action save, Func<bool> openUpdates) : base("Hani Rotation###HaniRotationSettings")
     {
         this.config = config; this.save = save; this.openUpdates = openUpdates;
-        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(340, 140), MaximumSize = new Vector2(650, 400) };
+        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(340, 140), MaximumSize = new Vector2(650, 700) };
         Flags = ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize;
     }
     public override void Draw()
     {
         var enabled = config.Enabled;
         if (ImGui.Checkbox("Show hotbar highlights", ref enabled)) { config.Enabled = enabled; save(); }
-        var pulse = config.Pulse;
-        if (ImGui.Checkbox("Gently pulse highlights", ref pulse)) { config.Pulse = pulse; save(); }
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.TextUnformatted("Rotation");
@@ -32,6 +30,32 @@ internal sealed class SettingsWindow : Window
         if (ImGui.RadioButton("AoE (groups)", config.Aoe) && !config.Aoe) { config.Aoe = true; save(); }
         ImGui.TextDisabled(config.Aoe ? "Use against groups of enemies." : "Use against one enemy or a boss.");
         ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.TextUnformatted("Highlights");
+        ImGui.BeginGroup();
+        var size = config.SizePercent;
+        var border = config.BorderPixels;
+        var glow = config.GlowPercent;
+        ImGui.SetNextItemWidth(155);
+        if (ImGui.SliderInt("Size", ref size, 70, 120, "%d%%")) config.SizePercent = size;
+        if (ImGui.IsItemDeactivatedAfterEdit()) save();
+        ImGui.SetNextItemWidth(155);
+        if (ImGui.SliderInt("Border thickness", ref border, 1, 5, "%d px")) config.BorderPixels = border;
+        if (ImGui.IsItemDeactivatedAfterEdit()) save();
+        ImGui.SetNextItemWidth(155);
+        if (ImGui.SliderInt("Glow", ref glow, 0, 100, "%d%%")) config.GlowPercent = glow;
+        if (ImGui.IsItemDeactivatedAfterEdit()) save();
+        ImGui.EndGroup();
+        ImGui.SameLine();
+        var pos = ImGui.GetCursorScreenPos() + new Vector2(8);
+        ImGui.Dummy(new Vector2(60));
+        var draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(pos, pos + new Vector2(44), 0xff322622, 5f);
+        HotbarPrototype.DrawHighlight(draw, pos, new Vector2(44), config.Primary, config, ImGui.GetTime());
+        var pulse = config.Pulse;
+        if (ImGui.Checkbox("Pulse and glimmer", ref pulse)) { config.Pulse = pulse; save(); }
+        ImGui.SameLine();
+        if (ImGui.Button("Reset sliders")) { config.ResetSliders(); save(); }
         ImGui.Separator();
         ImGui.TextDisabled(version);
         ImGui.SameLine();

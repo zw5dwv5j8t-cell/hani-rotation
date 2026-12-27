@@ -23,7 +23,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
         if (bars == null) return;
-        var brightness = config.Pulse ? HighlightBounds.Brightness(ImGui.GetTime()) : 1f;
+        var time = ImGui.GetTime();
         foreach (var name in Names)
         {
             var bar = (AddonActionBarBase*)gui.GetAddonByName(name, 1).Address;
@@ -45,20 +45,46 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 ref var node = ref icon->AtkResNode;
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
-                var draw = ImGui.GetForegroundDrawList();
                 var c = button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
-                for (int layer = 0; layer < HighlightBounds.Layers; layer++)
-                {
-                    if (!HighlightBounds.TryFit(origin, size, layer, out var outline)) break;
-                    // Bright core with a softer falloff toward the icon center.
-                    var glow = layer == 1 ? Vector4.Lerp(c, Vector4.One, 0.45f) : c;
-                    glow.W = c.W * brightness * (layer switch { 0 => 0.85f, 1 => 1f, 2 => 0.65f, _ => 0.32f });
-                    var color = ImGui.ColorConvertFloat4ToU32(glow);
-                    draw.AddRect(outline.Min, outline.Max, color, 5f, ImDrawFlags.None, outline.Thickness);
-                }
+                DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time);
             }
         }
     }
+
+    internal static void DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time)
+    {
+        float intensity = config.GlowPercent / 100f;
+        bool animate = config.Pulse && intensity > 0;
+        float brightness = animate ? HighlightBounds.Brightness(time) : 1f;
+        for (int layer = 0; layer < HighlightBounds.Layers; layer++)
+        {
+            if (layer > 0 && intensity == 0) break;
+            if (!HighlightBounds.TryFit(origin, size, layer, out var outline, config.SizePercent, config.BorderPixels)) break;
+            var glow = layer == 1 ? Vector4.Lerp(c, Vector4.One, intensity * .7f) : c;
+            glow.W = c.W * brightness * (layer switch { 0 => 1f, 1 => intensity, 2 => intensity * .8f, _ => intensity * .45f });
+            draw.AddRect(outline.Min, outline.Max, ImGui.ColorConvertFloat4ToU32(glow), 5f, ImDrawFlags.None, outline.Thickness);
+            if (layer != 1 || !animate) continue;
+
+            // Two opposite glints with fading tails follow the rounded border.
+            for (int i = 0; i < 2; i++)
+            {
+                float phase = (float)(time / 1.6 % 1) + i * .5f;
+                var previous = outline.Edge(phase - .15f);
+                for (int j = 1; j <= 12; j++)
+                {
+                    float progress = j / 12f;
+                    var next = outline.Edge(phase - .15f * (1 - progress));
+                    var shine = Vector4.Lerp(c, Vector4.One, progress);
+                    shine.W = c.W * intensity * progress;
+                    draw.AddLine(previous, next, ImGui.ColorConvertFloat4ToU32(shine), outline.Thickness + 1);
+                    previous = next;
+                }
+                draw.AddCircleFilled(previous, outline.Thickness / 2 + 1.4f,
+                    ImGui.ColorConvertFloat4ToU32(new Vector4(1, 1, 1, c.W * intensity)));
+            }
+        }
+    }
+
     private static unsafe bool Visible(AtkResNode* node)
     {
         if (node == null) return false;

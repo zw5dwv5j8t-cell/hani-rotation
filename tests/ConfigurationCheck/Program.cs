@@ -9,6 +9,35 @@ internal static class Program
 {
     private static void Main()
     {
+        var settings = JsonConvert.DeserializeObject<Configuration>("{\"Pulse\":false}")!;
+        if ((settings.SizePercent, settings.BorderPixels, settings.GlowPercent) != (100, 2, 75))
+            throw new Exception("Legacy slider defaults failed");
+        settings.SizePercent = 140;
+        settings.BorderPixels = 0;
+        settings.GlowPercent = -5;
+        settings = JsonConvert.DeserializeObject<Configuration>(JsonConvert.SerializeObject(settings))!;
+        if ((settings.SizePercent, settings.BorderPixels, settings.GlowPercent) != (120, 1, 0))
+            throw new Exception("Slider persistence or limits failed");
+        settings.ResetSliders();
+        if (settings.Pulse || (settings.SizePercent, settings.BorderPixels, settings.GlowPercent) != (100, 2, 75))
+            throw new Exception("Slider reset failed");
+        foreach (int percent in new[] { 70, 100, 120 })
+        foreach (int border in new[] { 1, 2, 5 })
+        {
+            if (!HighlightBounds.TryFit(Vector2.Zero, new Vector2(40), 1, out var ring, percent, border) ||
+                ring.Thickness != border || Vector2.Distance(ring.Min + ring.Max, new Vector2(40)) > .001f ||
+                MathF.Abs(ring.Max.X - ring.Min.X + border + 4 - .4f * percent) > .001f)
+                throw new Exception("Slider geometry failed");
+            for (int i = -150; i <= 1000; i++)
+            {
+                var point = ring.Edge(i / 1000f);
+                if (!Vector2.GreaterThanOrEqualAll(point, ring.Min - new Vector2(.001f)) ||
+                    !Vector2.LessThanOrEqualAll(point, ring.Max + new Vector2(.001f)) ||
+                    Vector2.Distance(point, ring.Edge((i + 1) / 1000f)) > .25f)
+                    throw new Exception("Glimmer left the border or jumped");
+            }
+        }
+        Console.WriteLine("Slider settings and glimmer geometry passed");
         if (HighlightBounds.Brightness(0) != 1f || HighlightBounds.Brightness(.7) != .7f ||
             HighlightBounds.Brightness(1.4) != 1f || !new Configuration().Pulse ||
             JsonConvert.DeserializeObject<Configuration>(JsonConvert.SerializeObject(new Configuration { Pulse = false }))!.Pulse)
