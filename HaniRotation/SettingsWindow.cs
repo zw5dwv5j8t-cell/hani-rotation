@@ -107,7 +107,7 @@ internal sealed class SettingsWindow : Window
         ImGui.SameLine();
         ImGui.TextColored(new Heal(0, 0, true).Color, "Red · emergency first");
         var rows = config.PartyHighlights;
-        if (ImGui.Checkbox("Highlight party HP bars", ref rows)) { config.PartyHighlights = rows; edits.Changed(); }
+        if (ImGui.Checkbox("Highlight party names and HP", ref rows)) { config.PartyHighlights = rows; edits.Changed(); }
         config.TankHp = Slider("Tank HP", config.TankHp);
         config.PartyHp = Slider("Other HP (incl. self)", config.PartyHp);
         config.EmergencyHp = Slider("Emergency HP", config.EmergencyHp);

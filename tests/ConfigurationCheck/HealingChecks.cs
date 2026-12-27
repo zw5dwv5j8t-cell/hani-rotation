@@ -6,6 +6,15 @@ internal static class HealingChecks
 {
     public static void Run()
     {
+        // Sastasha screenshot: the 66px gauge is taller than the 56px row.
+        foreach (float scale in new[] { .7f, 1f, 1.5f })
+        {
+            var box = HighlightBounds.PartyRow(new System.Numerics.Vector2(76, 384) * scale, 134 * scale, 82 * scale, 316 * scale, 56 * scale);
+            for (int layer = 0; layer < HighlightBounds.Layers; layer++)
+                if (!HighlightBounds.TryFit(box.Min, box.Max - box.Min, layer, out var line, 100, 5) ||
+                    line.Min.Y <= 384 * scale || line.Max.Y >= 440 * scale || line.Max.X <= 316 * scale)
+                    throw new Exception("Party outline escaped its row or cut off the name");
+        }
         var c = JsonConvert.DeserializeObject<Configuration>("{}");
         if (c.HealingEnabled || !c.GroupHealing || !c.PartyHighlights) throw new Exception("Healing defaults");
         Patient tank = new(2, 8, 70, true, 6), dps = new(3, 9, 65, false, 20), self = new(1, 0, 60, false, 0);

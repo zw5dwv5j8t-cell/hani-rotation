@@ -6,17 +6,17 @@
     "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange an action out of range. Optional White Mage healing guidance highlights actions and party members.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.7.0.0",
+    "TestingAssemblyVersion": "0.7.0.1",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.0.0/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.0.0/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.0.0/HaniRotation.zip",
-    "LastUpdate": "1798397987",
-    "TestingChangelog": "Enable Suggest heals under White Mage healing in /hanirotation. Yellow marks healing and red marks emergencies. Adjust HP thresholds and the minimum nearby party count for AoE heals. Supports Duty Support rows for testing. Target and cast manually. Disable Suggest heals to return to damage-only guidance."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.0.1/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.0.1/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.0.1/HaniRotation.zip",
+    "LastUpdate": "1798398707",
+    "TestingChangelog": "White Mage healing highlights now frame the party member’s name and HP bar with the hotbar glow, pulse and glimmer. The outline fits the party row independently of hotbar size."
   }
 ]

@@ -48,14 +48,34 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
         {
             if ((heal.Rows & (1 << i)) == 0) continue;
             if (i < 8 ? i >= list->MemberCount : i - 8 >= list->TrustCount) continue;
-            var gauge = i < 8 ? list->PartyMembers[i].HPGaugeComponent : list->TrustMembers[i - 8].HPGaugeComponent;
+            ref var row = ref (i < 8 ? ref list->PartyMembers[i] : ref list->TrustMembers[i - 8]);
+            var gauge = row.HPGaugeComponent;
             if (gauge == null || gauge->OwnerNode == null) continue;
             var node = &gauge->OwnerNode->AtkResNode;
             if (!HotbarPrototype.Visible(node)) continue;
-            var pos = new Vector2(node->ScreenX, node->ScreenY);
-            var size = new Vector2(node->Width * node->Transform.M11, node->Height * node->Transform.M22);
-            ImGui.GetForegroundDrawList().AddRect(pos - Vector2.One, pos + size + Vector2.One,
-                ImGui.ColorConvertFloat4ToU32(heal.Color), 3, ImDrawFlags.None, config.BorderPixels);
+            var name = row.Name;
+            if (name == null || !HotbarPrototype.Visible(&name->AtkResNode)) continue;
+            ref var text = ref name->AtkResNode;
+            ushort width, height;
+            name->GetTextDrawSize(&width, &height);
+            // Measure actual screen spacing across both player and companion rows.
+            float pitch = float.PositiveInfinity;
+            for (int j = 0; j < members.Length; j++)
+            {
+                if (j == i || (j < 8 ? j >= list->MemberCount : j - 8 >= list->TrustCount)) continue;
+                var other = j < 8 ? list->PartyMembers[j].HPGaugeComponent : list->TrustMembers[j - 8].HPGaugeComponent;
+                if (other == null || other->OwnerNode == null) continue;
+                var neighbor = &other->OwnerNode->AtkResNode;
+                if (!HotbarPrototype.Visible(neighbor)) continue;
+                float gap = MathF.Abs(neighbor->ScreenY - node->ScreenY);
+                if (gap > 0) pitch = MathF.Min(pitch, gap);
+            }
+            if (!float.IsFinite(pitch)) pitch = list->RowHeight * node->Transform.M22;
+            var bounds = HighlightBounds.PartyRow(new(node->ScreenX, node->ScreenY),
+                node->Width * node->Transform.M11, text.ScreenX,
+                text.ScreenX + width * text.Transform.M11, pitch);
+            HotbarPrototype.DrawHighlight(ImGui.GetForegroundDrawList(), bounds.Min, bounds.Max - bounds.Min,
+                heal.Color, config, ImGui.GetTime(), partyRow: true);
         }
         return heal;
 

@@ -74,7 +74,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         }
     }
 
-    internal static void DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time)
+    internal static void DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time, bool partyRow = false)
     {
         float intensity = config.GlowPercent / 100f;
         bool animate = config.Pulse && intensity > 0;
@@ -82,7 +82,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         for (int layer = 0; layer < HighlightBounds.Layers; layer++)
         {
             if (layer > 0 && intensity == 0) break;
-            if (!HighlightBounds.TryFit(origin, size, layer, out var outline, config.SizePercent, config.BorderPixels)) break;
+            if (!HighlightBounds.TryFit(origin, size, layer, out var outline, partyRow ? 100 : config.SizePercent, config.BorderPixels)) break;
             var glow = layer == 1 ? Vector4.Lerp(c, Vector4.One, intensity * .7f) : c;
             glow.W = c.W * brightness * (layer switch { 0 => 1f, 1 => intensity, 2 => intensity * .8f, _ => intensity * .45f });
             draw.AddRect(outline.Min, outline.Max, ImGui.ColorConvertFloat4ToU32(glow), 5f, ImDrawFlags.None, outline.Thickness);

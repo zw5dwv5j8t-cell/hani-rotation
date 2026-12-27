@@ -23,6 +23,14 @@ internal readonly record struct HighlightBounds(Vector2 Min, Vector2 Max, float 
         return true;
     }
 
+    // Anchor at the gauge top, but constrain the entire glow to one row pitch.
+    public static HighlightBounds PartyRow(Vector2 gauge, float gaugeWidth, float nameLeft, float nameRight, float pitch)
+    {
+        float pad = MathF.Max(10f, pitch * .14f);
+        return new(new(MathF.Min(gauge.X, nameLeft) - pad, gauge.Y + 1),
+            new(MathF.Max(gauge.X + gaugeWidth, nameRight) + pad, gauge.Y + pitch - 1), 0);
+    }
+
     public Vector2 Edge(float phase)
     {
         float t = (phase - MathF.Floor(phase)) * 4;
