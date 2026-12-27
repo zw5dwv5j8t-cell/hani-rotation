@@ -95,7 +95,28 @@ internal static class AuditChecks
         Require(tool.Decide().Primary == 16499 && (tool with { BioblasterRemaining = 14 }).Decide().Primary == 2870 &&
             (tool with { BioblasterRemaining = 3 }).Decide().Primary == 16499 &&
             (tool with { BioblasterRemaining = 9, ToolCapped = true }).Decide().Primary == 16499, "two tool charges");
-        Require(new BlackMage(25,false,400,true,false,0).Decide() == default, "Transpose cooldown");
+        foreach (bool groups in new[] { false, true })
+        {
+            var lowFire = new BlackMage(25,groups,400,true,false,0);
+            Require(lowFire.Decide().Primary == (groups ? 25793u : 142u), "Transpose cooldown ice");
+            Require((lowFire with { TransposeReady = true }).Decide().Secondary == 149, "Transpose priority");
+            var melee = new Melee(100,groups,24373);
+            var sage = new Healer(100,groups,20);
+            var gun = new Machinist(100,groups,2866,0,0) { Reassemble = true };
+            void Retry(Guidance preferred, Guidance alternate, uint expected)
+            {
+                Require(preferred.RetryWithoutTool(Blocked) && !preferred.RetryWithoutTool(Ready)
+                    && !preferred.RetryWithoutTool(Distant), "only retry blocked tools");
+                Require(alternate.Primary == expected && alternate.Secondary != 2876, "fallback and weave");
+                Require(alternate.Filter(Blocked,Blocked,Blocked) == default, "unusable fallback hidden");
+            }
+            Retry(melee.Reaper(20,false,false,0,false,true,false,0),
+                melee.Reaper(20,false,false,0,false,false,false,0),groups ? 24376u : 24374u);
+            Retry(sage.Sage(false,true,false,false),sage.Sage(false,false,false,false),groups ? 24297u : 24283u);
+            Retry((gun with { Drill = true }).Decide(),gun.Decide(),groups ? 2870u : 2868u);
+            Require(sage.Sage(true,true,false,false) == default, "keep primed shield");
+            Require(!melee.Reaper(20,true,false,0,false,true,false,0).RetryWithoutTool(Blocked), "keep Soul Reaver");
+        }
         var red = new Rotation(100,0,0,false,false,false,false,false,0,37004,25855,25856,true,true)
             { Combat = true, Buffed = true, Vice = 15 };
         Require(red.Decide().Secondary == 0 && (red with { Weave = true }).Decide().Secondary == 7521, "ranged Manafication");

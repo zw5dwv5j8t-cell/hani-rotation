@@ -53,7 +53,13 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         }
 
         var main = Check(guide.Primary, false);
-        if (main == Availability.Blocked && viperCombo != 0 && viperCombo != guide.Primary)
+        if (guide.RetryWithoutTool(main))
+        {
+            // Recompute the weave too (e.g. Reassemble may no longer fit).
+            guide = Select(aoe, out _, skipTool: true);
+            main = Check(guide.Primary, false);
+        }
+        else if (main == Availability.Blocked && viperCombo != 0 && viperCombo != guide.Primary)
         {
             guide = guide with { Primary = viperCombo };
             main = Check(viperCombo, false);
@@ -62,7 +68,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             Check(guide.Approach, false));
     }
 
-    private unsafe Guidance Select(bool aoe, out uint viperCombo)
+    private unsafe Guidance Select(bool aoe, out uint viperCombo, bool skipTool = false)
     {
         viperCombo = 0;
         var p = objects.LocalPlayer;
@@ -124,7 +130,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
 
                 var sage = gauges.Get<SGEGauge>();
                 uint phlegma = am->GetAdjustedActionId(24289);
-                bool close = level >= 26 && (am->GetCurrentCharges(phlegma) > 0 || Remaining(phlegma) == 0) &&
+                bool close = !skipTool && level >= 26 && (am->GetCurrentCharges(phlegma) > 0 || Remaining(phlegma) == 0) &&
                     ActionManager.GetActionInRangeOrLoS(phlegma, (GameObject*)p.Address, enemy) == 0;
                 return healer.Sage(sage.Eukrasia, close, sage.Addersting > 0, CanWeave(37033));
             }
@@ -244,7 +250,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                         rpr.Soul >= 50 && CanWeave(24393) ? 24393u :
                         rpr.Soul >= 50 && CanWeave(spender) ? spender : 0;
                     return melee.Reaper(OwnEffect(2586), reaver, Has(2589), rpr.LemureShroud, Has(2591),
-                        level >= 60 && rpr.Soul <= 50 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
+                        !skipTool && level >= 60 && rpr.Soul <= 50 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
                         Has(3860), skill, level >= 88 && Has(2592) &&
                         am->GetActionStatus(ActionType.Action, 24385, 0xE000_0000, false, false) == 0);
                 }
@@ -323,7 +329,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     Overheated = mch.IsOverheated, FreeHeat = Has(3864),
                     BioblasterRemaining = tool == 16499 ? OwnEffect(1866) : 0,
                     ToolCapped = level >= 94 && am->GetCurrentCharges(tool) >= 2,
-                    Drill = level >= 58 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
+                    Drill = !skipTool && level >= 58 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
                     Anchor = Remaining(am->GetAdjustedActionId(2872)) == 0,
                     Saw = Remaining(25788) == 0, Excavator = Has(3865), FullMetal = Has(3866),
                     Reassemble = !Has(851) && CanWeave(2876),

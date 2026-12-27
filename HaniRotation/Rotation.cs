@@ -4,6 +4,10 @@ internal enum Availability { Blocked, Ready, Distant }
 
 internal readonly record struct Guidance(uint Primary, uint Secondary, uint Approach)
 {
+    // Retry only independently timed tools. Preserve approach cues and special sequences.
+    public bool RetryWithoutTool(Availability main) =>
+        main == Availability.Blocked && Primary is 24380 or 24381 or 16498 or 16499 or 24289;
+
     public static bool CheckRecast(bool ability, int group) => ability || group != 57;
 
     public static Availability Check(uint id, uint status, float distance, float reach, bool blocked)

@@ -35,7 +35,8 @@ internal readonly record struct BlackMage(int Level, bool Aoe, uint Mp, bool Fir
         else if (groups && Level >= 50 && Mp >= 800) spell = 162;
         else if (!groups && Level >= 42 && Firestarter) spell = 152;
         else if (ability == 158) return new(0, 158, 0);
-        else if (Level is >= 4 and < 35 && Mp < (groups ? 4500 : 2400)) return new(0, TransposeReady ? 149u : 0, 0);
+        else if (Level is >= 4 and < 35 && Mp < (groups ? 4500 : 2400))
+            return TransposeReady ? new(0, 149, 0) : new(cold, 0, 0);
         else if (Mp >= (groups ? 3000 : Hearts > 0 ? 800 : 1600))
             spell = groups ? 147u : Level >= 60 ? 3577u : 141u;
         else if (Level >= 72 && Mp >= 800) spell = 16505;
