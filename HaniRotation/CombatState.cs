@@ -20,7 +20,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
     public unsafe Guidance Read(bool aoe)
     {
         zoneAdjusted = 0;
-        var guide = Select(aoe);
+        var guide = Select(aoe, out uint viperCombo);
         if (zoneAdjusted == 0 && guide == default) ZoneTrace = "";
         if (guide == default) return default;
         var p = objects.LocalPlayer;
@@ -52,12 +52,19 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             return result;
         }
 
-        return guide.Filter(Check(guide.Primary, false), Check(guide.Secondary, true),
+        var main = Check(guide.Primary, false);
+        if (main == Availability.Blocked && viperCombo != 0 && viperCombo != guide.Primary)
+        {
+            guide = guide with { Primary = viperCombo };
+            main = Check(viperCombo, false);
+        }
+        return guide.Filter(main, Check(guide.Secondary, true),
             Check(guide.Approach, false));
     }
 
-    private unsafe Guidance Select(bool aoe)
+    private unsafe Guidance Select(bool aoe, out uint viperCombo)
     {
+        viperCombo = 0;
         var p = objects.LocalPlayer;
         var t = targets.Target;
         var job = Job;
@@ -248,7 +255,9 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 uint follow = CanWeave(35920) ? 35920u : CanWeave(35921) ? 35921u :
                     CanWeave(35922) ? 35922u : CanWeave(34647) ? 34647u : 0;
                 uint viceAction = aoe && level >= 70 ? 34623u : 34620u;
-                return melee.Viper(first, Has(3772), swift, bane, vpr.AnguineTribute,
+                bool reaving = Has(3772);
+                viperCombo = melee.ViperFallback(first, reaving, swift, bane, vpr.AnguineTribute, (int)vpr.DreadCombo);
+                return melee.Viper(first, reaving, swift, bane, vpr.AnguineTribute,
                     vpr.SerpentOffering >= 50 || Has(3671), vpr.RattlingCoilStacks >= 2, follow,
                     (int)vpr.DreadCombo, level >= 65 && (am->GetCurrentCharges(viceAction) > 0 || Remaining(viceAction) == 0));
             }

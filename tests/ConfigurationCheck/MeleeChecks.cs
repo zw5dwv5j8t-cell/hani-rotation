@@ -72,6 +72,10 @@ internal static class MeleeChecks
         Check((m with {Level=90}).Viper(0,false,false,false,4,false,false,0),34627);
         for (int i=0;i<4;i++) Check(m.Viper(0,false,false,false,5-i,false,false,0),34627u+(uint)i);
         Check(m.Viper(0,false,false,false,1,false,false,0),34626);
+        Check(new Guidance(m.ViperFallback(34608,false,true,false,0,0),35920,0),34607,35920);
+        Check(new Guidance(a.ViperFallback(34618,false,false,true,0,0),0,0),34615);
+        Check(new Guidance(m.ViperFallback(34606,true,false,false,4,0),0,0),0);
+        Check(new Guidance(a.ViperFallback(34614,false,false,false,0,5),0,0),0);
         Console.WriteLine($"{count} melee scenarios, detection and button aliases passed.");
     }
 }

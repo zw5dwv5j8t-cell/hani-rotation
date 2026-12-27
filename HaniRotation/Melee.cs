@@ -93,6 +93,11 @@ internal readonly record struct Melee(int Level, bool Aoe, uint Combo)
         return new(action, ability, 0);
     }
 
+    // A blocked spender or charge can fall back to the current combo step.
+    // Never suggest breaking a Generation or Coil/Den sequence.
+    public uint ViperFallback(uint first, bool reaving, bool swift, bool bane, int tribute, int vice) =>
+        tribute != 0 || vice != 0 ? 0 : Viper(first, reaving, swift, bane, 0, false, false, 0).Primary;
+
     public Guidance Viper(uint first, bool reaving, bool swift, bool bane, int tribute,
         bool awaken, bool fury, uint ability, int vice = 0, bool charged = false)
     {

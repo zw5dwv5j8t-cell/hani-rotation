@@ -116,7 +116,7 @@ internal sealed class SettingsWindow : Window
         config.SkipCovered = Toggle("Skip active mitigation of the same kind", config.SkipCovered);
         config.PreShield = Toggle("Suggest preemptive shields", config.PreShield);
         config.ShowIncoming = Toggle("Show attack name and countdown", config.ShowIncoming);
-        config.ExtraGlow = Toggle("Extra glow in the last 2 seconds", config.ExtraGlow);
+        config.ExtraGlow = Toggle("Extra glow for the entire warning", config.ExtraGlow);
         var color = config.MitigationColor;
         if (ImGui.ColorEdit4("Mitigation highlight", ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha))
         { config.MitigationColor = color; edits.Changed(); }
