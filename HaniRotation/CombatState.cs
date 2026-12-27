@@ -14,6 +14,9 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
 
     public JobId Job => player.IsLoaded ? (JobId)(objects.LocalPlayer?.ClassJob.RowId ?? 0) : JobId.None;
 
+    private static unsafe float RecastLeft(ActionManager* am, uint id) => am->IsRecastTimerActive(ActionType.Action, id)
+        ? System.Math.Max(0, am->GetRecastTime(ActionType.Action, id) - am->GetRecastTimeElapsed(ActionType.Action, id)) : 0;
+
     public unsafe Guidance Read(bool aoe)
     {
         zoneAdjusted = 0;
@@ -35,6 +38,10 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             // the shared GCD for previews. Retain independent charge/recast checks.
             bool recast = Guidance.CheckRecast(ability, am->GetRecastGroup((int)ActionType.Action, id));
             var status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, recast, ability);
+            // Some Pictomancer spells have their own timer but will be ready by the next cast.
+            if (status != 0 && recast && !ability && Pictomancer.IsTimedSpell(id) &&
+                Pictomancer.ReadyByNextCast(RecastLeft(am, id), RecastLeft(am, Jobs.Probe(JobId.Pictomancer))))
+                status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, false, false);
             float reach = ActionManager.GetActionRange(id);
             float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
             bool blocked = reach != 0 &&
@@ -62,8 +69,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         if (am == null || !ActionManager.CanUseActionOnTarget(probe, enemy)) return default;
         int level = player.EffectiveLevel;
         bool combat = (p.StatusFlags & StatusFlags.InCombat) != 0;
-        float Remaining(uint id) => am->IsRecastTimerActive(ActionType.Action, id)
-            ? System.Math.Max(0, am->GetRecastTime(ActionType.Action, id) - am->GetRecastTimeElapsed(ActionType.Action, id)) : 0;
+        float Remaining(uint id) => RecastLeft(am, id);
         if (job != JobId.RedMage)
         {
             bool weave = combat && !p.IsCasting && Remaining(am->GetAdjustedActionId(probe)) >= .55f;

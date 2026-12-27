@@ -13,6 +13,15 @@ internal static class AuditChecks
             count++;
         }
 
+        foreach (uint spell in new uint[] { 34653, 34654, 34655, 34659, 34660, 34661, 34663, 34688 })
+            Require(Pictomancer.IsTimedSpell(spell), $"Pictomancer timed spell {spell}");
+        foreach (uint other in new uint[] { 34650, 34656, 34662, 34664, 34683, 34689, 35347, 3573 })
+            Require(!Pictomancer.IsTimedSpell(other), $"Preserve recast for {other}");
+        Require(Pictomancer.ReadyByNextCast(2.5f, 2.5f) && Pictomancer.ReadyByNextCast(1, 2),
+            "Preview spell ready by next cast");
+        Require(!Pictomancer.ReadyByNextCast(3, 2) && !Pictomancer.ReadyByNextCast(0, 2)
+            && !Pictomancer.ReadyByNextCast(1, 0), "Retain independent cooldown and non-recast blocks");
+
         int saves = 0;
         var pending = new PendingSettings(() => saves++);
         pending.Flush();

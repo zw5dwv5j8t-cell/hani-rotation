@@ -6,17 +6,17 @@
     "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange an action out of range.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.6.2.4",
+    "TestingAssemblyVersion": "0.6.2.5",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.4/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.4/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.4/HaniRotation.zip",
-    "LastUpdate": "1798397216",
-    "TestingChangelog": "Settings now automatically check Dalamud for updates. Update now opens the installer for confirmation when a newer version is available. Collapse and restore settings from the title bar without closing the window."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.5/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.5/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.2.5/HaniRotation.zip",
+    "LastUpdate": "1798397526",
+    "TestingChangelog": "Pictomancer now previews Subtractive Palette spells, Comet in Black and Rainbow Drip when their recast will finish by the next global cooldown. Other availability checks still apply."
   }
 ]

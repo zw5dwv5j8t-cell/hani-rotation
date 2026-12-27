@@ -89,6 +89,12 @@ internal readonly record struct Summoner(int Level, bool Aoe)
 
 internal readonly record struct Pictomancer(int Level, bool Aoe)
 {
+    internal static bool IsTimedSpell(uint id) =>
+        id is >= 34653 and <= 34655 or >= 34659 and <= 34661 or 34663 or 34688;
+
+    internal static bool ReadyByNextCast(float spell, float global) =>
+        spell > 0 && global > 0 && spell <= global + 0.01f;
+
     public bool Creature { get; init; }
     public bool Weapon { get; init; }
     public bool Landscape { get; init; }
