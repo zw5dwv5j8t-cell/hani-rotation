@@ -4,14 +4,18 @@ namespace HaniRotation;
 internal readonly record struct Melee(int Level, bool Aoe, uint Combo)
 {
     public Guidance Monk(bool raptor, bool coeurl, int opoFury, int raptorFury, int coeurlFury,
-        bool blitz, uint ability)
+        bool blitz, uint ability, bool wind = false, bool fire = false)
     {
         uint action = Level >= 60 && blitz ? 25764u :
+            Level >= 100 && fire ? 36950u : Level >= 96 && wind ? 36949u :
             coeurl && Level >= 6 ? (Aoe && Level >= 30 ? 70u : Level >= 30 && coeurlFury == 0 ? 66u : 56u) :
             raptor && Level >= 4 ? (Aoe && Level >= 45 ? 16473u : Level >= 18 && raptorFury == 0 ? 61u : 54u) :
             Aoe && Level >= 26 ? 62u : Level >= 50 && opoFury == 0 ? 74u : 53u;
         return new(action, ability, 0);
     }
+
+    public uint DiveFollowUp(bool flight, bool starcross) =>
+        Level >= 92 && flight ? 36953u : Level >= 100 && starcross ? 36956u : 0;
 
     public Guidance Dragoon(float power, float dot, uint ability)
     {
@@ -29,6 +33,8 @@ internal readonly record struct Melee(int Level, bool Aoe, uint Combo)
         return new(action, ability, 0);
     }
 
+    public bool CanBunshin(int ninki, bool phantom) => Level >= 80 && ninki >= 50 && !phantom;
+
     public Guidance Ninja(int kazematoi, bool signs, bool raiju, bool phantom, uint ability)
     {
         if (signs) return default;
@@ -40,35 +46,46 @@ internal readonly record struct Melee(int Level, bool Aoe, uint Combo)
         return new(action, ability, 0);
     }
 
+    public uint SamuraiBurst(int kenki, bool zanshin, bool ogi) =>
+        Level >= 96 && zanshin && kenki >= 50 ? 36964u :
+        Level >= 68 && !zanshin && !ogi && kenki <= 50 ? 16482u : 0;
+
     public Guidance Samurai(bool getsu, bool ka, bool setsu, bool meikyo, float dot,
-        bool repeat, uint ability)
+        bool repeat, uint ability, bool ogi = false, bool kaeshi = false)
     {
         int sen = (getsu ? 1 : 0) + (ka ? 1 : 0) + (setsu ? 1 : 0);
         bool groups = Aoe && Level >= 26;
         bool spend = sen == 3 || sen == 2 && (groups || Level < 50) ||
-            sen == 1 && (Level < 40 || !groups && dot <= 5 || groups && Level < 45);
-        uint action = Level >= 74 && repeat ? 16483u :
+            sen == 1 && !groups && dot <= 5;
+        // Kasha unlocks before Oka. Build the second Sen via Shifu at 40–44.
+        bool useAreaCombo = groups && !(Level is >= 40 and < 45 && getsu);
+        uint action = Level >= 90 && kaeshi ? 25781u :
+            Level >= 74 && repeat ? 16483u :
+            Level >= 90 && ogi ? 25781u :
             Level >= 30 && spend ? 7867u :
             Level >= 50 && meikyo ? (groups ? (!getsu ? 7484u : 7485u) : !getsu ? 7481u : !ka ? 7482u : 7480u) :
-            groups ? (Combo != 7483 || Level < 35 ? 7483u : getsu && Level >= 45 ? 7485u : 7484u) :
+            useAreaCombo ? (Combo != 7483 || Level < 35 ? 7483u : getsu && Level >= 45 ? 7485u : 7484u) :
             Combo == 7478 && Level >= 30 ? 7481u :
             Combo == 7479 && Level >= 40 ? 7482u :
             Combo != 7477 || Level < 4 ? 7477u :
             Level >= 50 && getsu && ka ? 7480u :
-            Level >= 18 && (getsu || Level < 30 && FastBuffMissing) ? 7479u : 7478u;
+            Level >= 18 && (Level >= 40 ? getsu : FastBuffMissing) ? 7479u : 7478u;
         return new(action, ability, 0);
     }
 
     public bool FastBuffMissing { get; init; }
 
+    public static bool CanEnshroud(int shroud, bool idealHost) => shroud >= 50 || idealHost;
+
     public Guidance Reaper(float design, bool reaver, bool gallows, int lemure, bool cross,
-        bool charge, bool perfectio, uint ability)
+        bool charge, bool perfectio, uint ability, bool harvest = false)
     {
         bool groups = Aoe && Level >= 25;
         uint action = Level >= 100 && perfectio ? 24398u :
             Level >= 80 && lemure > 0 ? (Level >= 90 && lemure == 1 ? 24398u :
                 groups ? 24384u : cross ? 24383u : 24382u) :
             Level >= 70 && reaver ? (groups ? 24384u : gallows ? 24383u : 24382u) :
+            Level >= 88 && harvest ? 24385u :
             Level >= 10 && design <= 5 ? (groups && Level >= 35 ? 24379u : 24378u) :
             Level >= 60 && charge ? (groups && Level >= 65 ? 24381u : 24380u) :
             groups ? (Level >= 45 && Combo == 24376 ? 24377u : 24376u) :

@@ -1,6 +1,6 @@
 # Hani Rotation
 
-Testing build 0.6.0.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between main actions. Orange means move closer when ready for melee. You press every button yourself.
+Testing build 0.6.1.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage. Other jobs show no guidance. Target a training dummy and follow the green button. Blue suggests an ability between main actions or a standalone transition such as Transpose. Orange means the selected target is out of reach, including for area attacks centered on you. You press every button yourself.
 
 Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. On Red Mage, keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 
@@ -43,7 +43,7 @@ Tank guidance covers damage only. Choose your own stance, pulls, defensive coold
 
 ## Alternative: local Windows test build
 
-Use the accompanying `HaniRotation-development.zip`, built against Dalamud API 15, with a matching current XIVLauncher/Dalamud installation. Game or Dalamud updates may require a rebuild. This is a local development install, not a custom repository release.
+Use the local Release build’s `HaniRotation/bin/Release/HaniRotation/latest.zip` (also copied locally as `HaniRotation-development.zip`), built against Dalamud API 15, with a matching current XIVLauncher/Dalamud installation. Game or Dalamud updates may require a rebuild. This is a local development install, not a custom repository release.
 
 1. Extract the entire archive into a permanent folder on the Windows computer, keeping the files together.
 2. In game, open Dalamud Settings → Experimental → Dev Plugin Locations; add the full path to `HaniRotation.dll` in that folder. Load or enable the plugin in Dalamud if necessary. See [Dalamud developer loading instructions](https://dalamud.dev/faq/getting-started/).

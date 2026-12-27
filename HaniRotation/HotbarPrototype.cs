@@ -18,7 +18,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
     {
         if (!config.Enabled) return;
         var guide = state.Read(config.Aoe);
-        if (guide.Primary == 0) return;
+        if (guide == default) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
@@ -38,7 +38,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
                 var button = Jobs.Button(action.CommandId);
                 // Optional action replacement can put the follow-up on the original key.
-                if ((guide.Primary == 37009 && button == 136) || (guide.Secondary == 37012 && button == 7436) ||
+                if (Jobs.IsFollowUp(button, guide) || (guide.Primary == 37009 && button == 136) || (guide.Secondary == 37012 && button == 7436) ||
                     (guide.Secondary == 37029 && button == 16552) ||
                     (guide.Primary == 3538 && button == 20) || (guide.Primary == 16153 && button == 16138) ||
                     (guide.Primary == 36932 && button == 16472) || (guide.Primary == 36937 && button == 16164) ||

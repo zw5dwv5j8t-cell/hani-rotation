@@ -1,6 +1,6 @@
 # Twenty-one-job testing pass
 
-Update to 0.6.0.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
+Update to 0.6.1.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
 
 Healer guidance covers damage against enemies. Healing, shields, resurrection and party targeting remain manual. Try each healer against a dummy, then target a party member and check that highlights disappear.
 
@@ -32,7 +32,7 @@ Tank guidance covers damage only. Choose your own stance, pulls, defensive coold
 
 ## A few minutes as Red Mage
 
-1. Open /xlplugins and install or update Hani Rotation to 0.6.0.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
+1. Open /xlplugins and install or update Hani Rotation to 0.6.1.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
 2. Stand a few steps away from a training dummy and target it. Press the green button. Watch for the suggestion to change during a cast. Try a different spell and see whether the next suggestion still makes sense.
 3. Blue marks abilities to use between spells. Keep Swiftcast, Fleche, Contre Sixte, Engagement, Acceleration, Embolden and Manafication visible if unlocked. Keep casting green while both mana bars fill.
 4. At level 50 or above, build at least 50 of both colors at a distance. Look for orange on Riposte. Walk close and follow green through the melee combo and any finishers you have unlocked.
@@ -51,3 +51,13 @@ Open /hanirotation and uncheck **Pulse and glimmer** to return to a steady glow.
 
 Under Highlights, drag Size, Border thickness and Glow to preview changes. Above 100% the outline extends beyond the icon. Zero glow leaves a steady border. Reset sliders restores 100%, 2 px and 75% without changing colors or animation.
 Reopen the game to check that custom values persist. Check both moving glints and the steady option.
+
+## Testing build regression trial
+
+Verify 0.6.1.0 in the testing feed and disable any duplicate development copy. Keep all actions manual.
+
+- Check a basic melee attack at 3 and 10 yalms, a blocked line of sight, insufficient MP, a locked skill and a rolling global cooldown. Confirm that green previews survive the shared cooldown and disappear for unavailable actions. Check Holy at 8 and 20 yalms.
+- At Samurai 35 and 44, keep a healthy Higanbana, swap targets and switch modes. Check Shifu and the Kasha route at 44. At 100 check Ikishoten, Zanshin and both Namikiri strikes.
+- On Reaper check the Harvest lockout, free Enshroud below 50 Shroud, Communio and Perfectio. Interrupt a sequence manually and confirm recovery.
+- On Red Mage try Manafication at 15 yalms. Check enchanted reach separately from Engagement and Moulinet. On Black Mage watch for blue-only Transpose or Manafont and confirm the next spell updates after use.
+- Spend one Bioblaster charge and check the same pack and a fresh target. Channel and cancel Improvisation. Check Monk Replies, Dragoon dive follow-ups and Ninja Bunshin with replacement settings on and off where available.

@@ -1,3 +1,11 @@
+# Hani Rotation 0.6.1.0 · testing only
+
+Approved P0 and P1 update from 668e02e for testing only. No main merge, tag or public release. repo.json points all three downloads to repository/0.6.1.0/HaniRotation.zip. SHA-256 296ef2ef42f3a5eec45f884127c214ec01ee3741fd0b3595312435471e49b39f. The local development ZIP matches. Load only one copy. Previous testing packages retained.
+
+CombatState and Guidance now filter adjusted actions by native status, cooldown group, range and selected-target coverage. Standalone blue and orange highlights are supported. Updated synced Samurai, Reaper Harvest and Ideal Host, Red Mage range and timing, Machinist DoT, Dancer channel, melee follow-ups and Black Mage transitions. Manual guidance only.
+
+Locked restore and Release rebuild passed with zero warnings or errors. 57 audit checks and 250 rotation scenarios passed along with settings, geometry and mapping checks. API 15 ZIP integrity, DLL and dependency file verified. Native status behavior, range, replacement buttons, channel and gauge timing still need Windows dummy checks in ACCEPTANCE.md. Disable via /xlplugins on exceptions or incorrect highlights.
+
 # Hani Rotation 0.6.0.0
 
 Same testing feed, 21 jobs. Healers.cs adds White Mage, Scholar, Astrologian and Sage damage guidance in both modes with player-owned damage effects. Healing and party targeting remain manual. No remote main observed.

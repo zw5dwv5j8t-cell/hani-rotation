@@ -7,6 +7,7 @@ internal readonly record struct BlackMage(int Level, bool Aoe, uint Mp, bool Fir
     public bool Firestarter { get; init; }
     public bool Star { get; init; }
     public bool Polyglot { get; init; }
+    public bool TransposeReady { get; init; }
     public bool Manafont { get; init; }
     public bool Amplifier { get; init; }
     public Guidance Decide()
@@ -17,7 +18,7 @@ internal readonly record struct BlackMage(int Level, bool Aoe, uint Mp, bool Fir
         uint ability = Fire && Mp < 800 && Level >= 30 && Manafont ? 158u :
             Level >= 86 && Amplifier && !Polyglot && (Fire || Ice) ? 25796u : 0;
         uint spell;
-        if (Level >= 100 && Fire && Star) spell = 36989;
+        if (Level >= 100 && Fire && Star) return new(36989, 0, 0);
         else if (Thunder && Level >= 6) spell = groups && Level >= 26 ? 7447u : 144u;
         else if (Level >= 90 && Paradox && (Ice || Fire && Mp >= 1600) && !groups) spell = 141;
         else if (Level >= 70 && Polyglot) spell = groups || Level < 80 ? 7422u : 16507u;
@@ -31,12 +32,13 @@ internal readonly record struct BlackMage(int Level, bool Aoe, uint Mp, bool Fir
         else if (!Fire) spell = Mp < 4000 ? cold : hot;
         else if (groups && Level >= 50 && Mp >= 800) spell = 162;
         else if (!groups && Level >= 42 && Firestarter) spell = 152;
-        else if (Level is >= 4 and < 35 && Mp < (groups ? 4500 : 2400)) spell = 149;
+        else if (ability == 158) return new(0, 158, 0);
+        else if (Level is >= 4 and < 35 && Mp < (groups ? 4500 : 2400)) return new(0, TransposeReady ? 149u : 0, 0);
         else if (Mp >= (groups ? 3000 : Hearts > 0 ? 800 : 1600))
             spell = groups ? 147u : Level >= 60 ? 3577u : 141u;
         else if (Level >= 72 && Mp >= 800) spell = 16505;
         else spell = cold;
-        return new(spell, ability, 0);
+        return new(spell, ability == 158 ? 0 : ability, 0);
     }
 }
 

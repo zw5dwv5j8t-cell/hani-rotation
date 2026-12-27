@@ -12,6 +12,35 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
 
     public unsafe Guidance Read(bool aoe)
     {
+        var guide = Select(aoe);
+        if (guide == default) return default;
+        var p = objects.LocalPlayer;
+        var t = targets.Target;
+        var am = ActionManager.Instance();
+        if (p == null || t == null || p.Address == 0 || t.Address == 0 || am == null) return default;
+
+        Availability Check(uint button, bool ability)
+        {
+            if (button == 0) return Availability.Blocked;
+            uint id = am->GetAdjustedActionId(button);
+            if (id == 0) return Availability.Blocked;
+            // Group 58 in the sheet is zero-based 57 in ActionManager. Ignore only
+            // the shared GCD for previews. Retain independent charge/recast checks.
+            bool recast = Guidance.CheckRecast(ability, am->GetRecastGroup((int)ActionType.Action, id));
+            var status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, recast, ability);
+            float reach = ActionManager.GetActionRange(id);
+            float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
+            bool blocked = reach != 0 &&
+                ActionManager.GetActionInRangeOrLoS(id, (GameObject*)p.Address, (GameObject*)t.Address) != 0;
+            return Guidance.Check(id, status, distance, reach, blocked);
+        }
+
+        return guide.Filter(Check(guide.Primary, false), Check(guide.Secondary, true),
+            Check(guide.Approach, false));
+    }
+
+    private unsafe Guidance Select(bool aoe)
+    {
         var p = objects.LocalPlayer;
         var t = targets.Target;
         var job = Job;
@@ -36,6 +65,14 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 return false;
             }
 
+            float OwnEffect(uint id, uint upgrade = 0)
+            {
+                if (t is Dalamud.Game.ClientState.Objects.Types.IBattleChara target)
+                    foreach (var s in target.StatusList)
+                        if (s.SourceId == p.EntityId && (s.StatusId == id || s.StatusId == upgrade))
+                            return s.RemainingTime;
+                return 0;
+            }
             uint combo = am->Combo.Timer > 0 ? Jobs.Button(am->Combo.Action) : 0;
             bool CanWeave(uint id) => weave && Ready(id);
             if (job is JobId.WhiteMage or JobId.Scholar or JobId.Astrologian or JobId.Sage)
@@ -124,14 +161,6 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                         if (s.StatusId == id) return s.RemainingTime;
                     return 0;
                 }
-                float OwnEffect(uint id, uint upgrade = 0)
-                {
-                    if (t is Dalamud.Game.ClientState.Objects.Types.IBattleChara target)
-                        foreach (var s in target.StatusList)
-                            if (s.SourceId == p.EntityId && (s.StatusId == id || s.StatusId == upgrade))
-                                return s.RemainingTime;
-                    return 0;
-                }
                 var melee = new Melee(level, aoe, combo);
                 if (job == JobId.Monk)
                 {
@@ -140,11 +169,12 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     uint skill = gmn.Chakra >= 5 && CanWeave(chakra) ? chakra :
                         CanWeave(7395) ? 7395u : CanWeave(7396) ? 7396u : CanWeave(25766) ? 25766u : 0;
                     return melee.Monk(Has(108), Has(109), gmn.OpoOpoFury, gmn.RaptorFury, gmn.CoeurlFury,
-                        am->GetAdjustedActionId(25764) != 25764, skill);
+                        am->GetAdjustedActionId(25764) != 25764, skill, Has(3842), Has(3843));
                 }
                 if (job == JobId.Dragoon)
                 {
-                    uint skill = Has(1243) && CanWeave(7399) ? 7399u : Has(3844) && CanWeave(7400) ? 7400u :
+                    uint skill = melee.DiveFollowUp(Has(3845), Has(3846)) is > 0 and var dive && CanWeave(dive) ? dive :
+                        Has(1243) && CanWeave(7399) ? 7399u : Has(3844) && CanWeave(7400) ? 7400u :
                         CanWeave(85) ? 85u : CanWeave(3557) ? 3557u : CanWeave(3555) ? 3555u :
                         CanWeave(25773) ? 25773u : CanWeave(92) ? 92u : 0;
                     return melee.Dragoon(Buff(120), OwnEffect(118, 2719), skill);
@@ -154,18 +184,24 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     var nin = gauges.Get<NINGauge>();
                     uint spender = aoe || level < 68 ? 7401u : 7402u;
                     uint skill = CanWeave(2258) ? 2258u : CanWeave(2248) ? 2248u :
-                        CanWeave(2246) ? 2246u : nin.Ninki >= 50 && CanWeave(spender) ? spender : 0;
+                        CanWeave(2246) ? 2246u :
+                        melee.CanBunshin(nin.Ninki, Has(2723)) && CanWeave(16493) ? 16493u : nin.Ninki >= 50 && CanWeave(spender) ? spender : 0;
                     return melee.Ninja(nin.Kazematoi, Has(496) || Has(1186), Has(2690), Has(2723), skill);
                 }
                 if (job == JobId.Samurai)
                 {
                     var sam = gauges.Get<SAMGauge>();
                     uint spender = aoe && level >= 62 ? 7491u : 7490u;
-                    uint skill = sam.MeditationStacks >= 3 && CanWeave(16487) ? 16487u :
+                    uint major = aoe || level < 72 ? 7496u : 16481u;
+                    uint skill = melee.SamuraiBurst(sam.Kenki, Has(3855), Has(2959)) is > 0 and var burst && CanWeave(burst) ? burst :
+                        sam.MeditationStacks >= 3 && CanWeave(16487) ? 16487u :
+                        Has(3855) ? 0u :
+                        sam.Kenki >= 25 && CanWeave(major) ? major :
                         sam.Kenki >= 25 && CanWeave(spender) ? spender : 0;
                     bool repeat = am->GetAdjustedActionId(16483) is 16485 or 16486 or 36967 or 36968;
                     return (melee with { FastBuffMissing = !Has(1299) }).Samurai(sam.HasGetsu, sam.HasKa,
-                        sam.HasSetsu, Has(1233), OwnEffect(1228), repeat, skill);
+                        sam.HasSetsu, Has(1233), OwnEffect(1228), repeat, skill, Has(2959),
+                        am->GetAdjustedActionId(25781) == 25782);
                 }
                 if (job == JobId.Reaper)
                 {
@@ -176,12 +212,13 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     uint skill = Has(3857) && CanWeave(36969) ? 36969u :
                         rpr.VoidShroud >= 2 && CanWeave(spender) ? spender :
                         reaver || rpr.LemureShroud > 0 ? 0u : CanWeave(24405) ? 24405u :
-                        rpr.Shroud >= 50 && CanWeave(24394) ? 24394u :
+                        Melee.CanEnshroud(rpr.Shroud, Has(3905)) && CanWeave(24394) ? 24394u :
                         rpr.Soul >= 50 && CanWeave(24393) ? 24393u :
                         rpr.Soul >= 50 && CanWeave(spender) ? spender : 0;
                     return melee.Reaper(OwnEffect(2586), reaver, Has(2589), rpr.LemureShroud, Has(2591),
                         level >= 60 && rpr.Soul <= 50 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
-                        Has(3860), skill);
+                        Has(3860), skill, level >= 88 && Has(2592) &&
+                        am->GetActionStatus(ActionType.Action, 24385, 0xE000_0000, false, false) == 0);
                 }
                 var vpr = gauges.Get<VPRGauge>();
                 uint first = am->GetAdjustedActionId(aoe && level >= 25 ? 34614u : 34606u);
@@ -198,7 +235,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (job == JobId.Dancer)
             {
                 var dnc = gauges.Get<DNCGauge>();
-                if (dnc.IsDancing)
+                bool improvising = Has(1827);
+                if (!improvising && dnc.IsDancing)
                 {
                     bool technical = Has(1819) || am->GetAdjustedActionId(15998) is 16004 or >= 16193 and <= 16196;
                     return new Dancer(level, aoe, 0, 0, 0)
@@ -211,6 +249,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 {
                     StandardReady = Remaining(15997) == 0,
                     TechnicalReady = Remaining(15998) == 0,
+                    Improvising = improvising,
                     Symmetry = Has(2693) || Has(3017), Flow = Has(2694) || Has(3018),
                     LastDance = Has(3867), Starfall = Has(2700), Tillana = Has(2698), Dawn = Has(3869),
                     Fan3 = Has(1820) && CanWeave(16009), Fan4 = Has(2699) && CanWeave(25791),
@@ -252,6 +291,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 return new Machinist(level, aoe, combo, mch.Heat, mch.Battery)
                 {
                     Overheated = mch.IsOverheated, FreeHeat = Has(3864),
+                    BioblasterRemaining = tool == 16499 ? OwnEffect(1866) : 0,
+                    ToolCapped = level >= 94 && am->GetCurrentCharges(tool) >= 2,
                     Drill = level >= 58 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
                     Anchor = Remaining(am->GetAdjustedActionId(2872)) == 0,
                     Saw = Remaining(25788) == 0, Excavator = Has(3865), FullMetal = Has(3866),
@@ -275,6 +316,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 {
                     Thunder = thunder, Paradox = blm.IsParadoxActive, Firestarter = Has(165),
                     Star = blm.AstralSoulStacks >= 6, Polyglot = blm.PolyglotStacks > 0,
+                    TransposeReady = !p.IsCasting && Ready(149),
                     Manafont = combat && !p.IsCasting && Ready(158), Amplifier = weave && Ready(25796)
                 }.Decide();
             }
@@ -335,22 +377,25 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             }
         }
         var state = new Rotation(level, g.BlackMana, g.WhiteMana, instant, fire > 0, stone > 0,
-            ActionManager.GetActionInRangeOrLoS(7504, (GameObject*)p.Address, enemy) == 0,
+            false,
             sword, am->Combo.Timer > 0 ? am->Combo.Action : 0,
             am->GetAdjustedActionId(7503), am->GetAdjustedActionId(7505), am->GetAdjustedActionId(7507),
             level >= 45 && Remaining(7517) == 0, level >= 56 && Remaining(7519) == 0)
         {
-            Aoe = aoe, MoulinetRange = level >= 52 && ActionManager.GetActionInRangeOrLoS(7513, (GameObject*)p.Address, enemy) == 0,
+            Aoe = aoe, MoulinetRange = level >= 52 && ActionManager.GetActionInRangeOrLoS(am->GetAdjustedActionId(7513), (GameObject*)p.Address, enemy) == 0,
             Combat = combat, Pull = !combat && !p.IsCasting,
             Weave = !p.IsCasting && Remaining(7503) >= 0.65f,
             Buffed = buff, Accelerated = accel, FireTime = fire, StoneTime = stone,
             Vice = vice, Prefulgence = pre, GrandTime = grand,
             Swift = level >= 18 && Remaining(7561) == 0,
-            Engagement = level >= 40 && am->GetCurrentCharges(16527) > 0,
+            Engagement = level >= 40 && am->GetCurrentCharges(16527) > 0 &&
+                ActionManager.GetActionInRangeOrLoS(16527, (GameObject*)p.Address, enemy) == 0,
             Charges = level >= 50 ? (int)am->GetCurrentCharges(7518) : 0,
             EmboldenIn = level >= 58 ? Remaining(7520) : float.PositiveInfinity,
             ManaficationIn = level >= 60 ? Remaining(7521) : float.PositiveInfinity
         };
+        state = state with { InRange = ActionManager.GetActionInRangeOrLoS(
+            am->GetAdjustedActionId(state.NextStrike), (GameObject*)p.Address, enemy) == 0 };
         return (p.IsCasting ? state.Preview(p.CastActionId) : state).Decide();
     }
 }

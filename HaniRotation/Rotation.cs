@@ -1,6 +1,24 @@
 namespace HaniRotation;
 
-internal readonly record struct Guidance(uint Primary, uint Secondary, uint Approach);
+internal enum Availability { Blocked, Ready, Distant }
+
+internal readonly record struct Guidance(uint Primary, uint Secondary, uint Approach)
+{
+    public static bool CheckRecast(bool ability, int group) => ability || group != 57;
+
+    public static Availability Check(uint id, uint status, float distance, float reach, bool blocked)
+    {
+        if (blocked && distance > (reach < 0 ? 3 : reach)) return Availability.Distant;
+        if (status != 0 || blocked) return Availability.Blocked;
+        int radius = Jobs.Radius(id);
+        return radius > 0 && distance > radius ? Availability.Distant : Availability.Ready;
+    }
+
+    public Guidance Filter(Availability main, Availability ability, Availability approach) =>
+        new(main == Availability.Ready ? Primary : 0,
+            ability == Availability.Ready ? Secondary : 0,
+            main == Availability.Distant ? Primary : approach == Availability.Distant ? Approach : 0);
+}
 
 internal readonly record struct Rotation(int Level, int Black, int White, bool Instant,
     bool Fire, bool Stone, bool InRange, bool Swordplay, uint Combo, uint Jolt,
@@ -52,30 +70,35 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
         _ => id
     };
 
+    public uint NextStrike => Button(Combo) switch
+    {
+        7504 when Level >= 35 => 7512,
+        7512 when Level >= 50 => 7516,
+        _ => 7504
+    };
+
     private uint Ability(bool chain, bool ready)
     {
         bool burst = Level >= 58 && EmboldenIn <= 0 && !Buffed;
-        bool free = Level >= 60 && ManaficationIn <= 0 && !Swordplay && !chain && (Groups ? MoulinetRange : InRange);
-        if (Combat && Weave)
+        bool free = Level >= 60 && ManaficationIn <= 0 && !Swordplay && !chain && (!Groups || MoulinetRange);
+        if (!Combat || !Weave) return 0;
+        // After the opening pair, weave Swiftcast and Fleche before the burst pair.
+        // Gauge changes, skipped abilities or a different start naturally exit this priority.
+        if (!Groups && Level >= 60 && burst && !chain && !Swordplay && Black > 0 && White > 0 && Black + White <= 12)
         {
-            // After the opening pair, weave Swiftcast and Fleche before the burst pair.
-            // Gauge changes, skipped abilities or a different start naturally exit this priority.
-            if (!Groups && Level >= 60 && burst && !chain && !Swordplay && Black > 0 && White > 0 && Black + White <= 12)
-            {
-                if (Swift && !Instant && !Accelerated) return 7561;
-                if (Instant) return Fleche ? 7517u : Contre ? 7519u : 0;
-            }
-            if (burst && Vice <= 0 && (Level < 60 || ready || ManaficationIn <= 0 || chain || Swordplay)) return 7520;
-            if (free && Prefulgence <= 0 && (Level < 100 || !ready || Black < 80 && White < 80)
-                && (Buffed || EmboldenIn > 12 || burst)) return 7521;
+            if (Swift && !Instant && !Accelerated) return 7561;
+            if (Instant) return Fleche ? 7517u : Contre ? 7519u : 0;
         }
+        if (burst && Vice <= 0 && (Level < 60 || ready || ManaficationIn <= 0 || chain || Swordplay)) return 7520;
+        if (free && Prefulgence <= 0 && (Level < 100 || !ready || Black < 80 && White < 80)
+            && (Buffed || EmboldenIn > 12 || burst)) return 7521;
         if (Level >= 100 && Prefulgence > 0 && (Buffed || EmboldenIn + 3 >= Prefulgence)) return 7521;
         if (Level >= 92 && Vice > 0) return 7520;
         if (Groups && Level >= 56 && Contre) return 7519;
         if (Level >= 45 && Fleche) return 7517;
         if (Level >= 56 && Contre) return 7519;
-        if (Level >= 40 && InRange && Engagement) return 16527;
-        if (Combat && Weave && !chain && !Instant && !ready && !Swordplay && !Accelerated && GrandTime <= 0)
+        if (Level >= 40 && Engagement) return 16527;
+        if (!chain && !Instant && !ready && !Swordplay && !Accelerated && GrandTime <= 0)
         {
             if (Level >= 50 && Charges > 0 && (Groups || Charges >= 2 || Buffed || (!Fire && !Stone && EmboldenIn > 10))) return 7518;
             if (Level >= 18 && Swift && !Fire && !Stone) return 7561;

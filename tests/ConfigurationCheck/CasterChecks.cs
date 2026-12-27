@@ -22,14 +22,14 @@ internal static class CasterChecks
         var fire = new BlackMage(100, false, 10000, true, false, 3);
         Expect(fire.Decide(), 3577);
         Expect((fire with { Level = 1, Aoe = true }).Decide(), 142);
-        Expect((fire with { Level = 25, Mp = 800 }).Decide(), 149);
+        Expect((fire with { Level = 25, Hearts = 0, Mp = 800, TransposeReady = true }).Decide(), 0, 149);
         Expect((fire with { Level = 35, Mp = 0, Hearts = 0 }).Decide(), 154);
         Expect((fire with { Thunder = true, Aoe = true }).Decide(), 7447);
         Expect((fire with { Paradox = true }).Decide(), 141);
         Expect((fire with { Aoe = true }).Decide(), 162);
         Expect((fire with { Star = true, Mp = 0 }).Decide(), 36989);
         Expect((fire with { Mp = 800, Hearts = 0 }).Decide(), 16505);
-        Expect((fire with { Mp = 0, Manafont = true }).Decide(), 154, 158);
+        Expect((fire with { Mp = 0, Manafont = true }).Decide(), 0, 158);
         var ice = fire with { Fire = false, Ice = true, Hearts = 0, Mp = 0 };
         Expect(ice.Decide(), 3576);
         Expect((ice with { Aoe = true }).Decide(), 159);

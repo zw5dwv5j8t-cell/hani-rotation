@@ -1,0 +1,77 @@
+using System;
+using HaniRotation;
+using static HaniRotation.Availability;
+
+internal static class AuditChecks
+{
+    internal static void Run()
+    {
+        int count = 0;
+        void Require(bool ok, string description)
+        {
+            if (!ok) throw new Exception($"Audit regression: {description}");
+            count++;
+        }
+
+        var holy = new Healer(100, true, 0).WhiteMage(false, false, false, false);
+        Require(holy.Filter(Guidance.Check(25860, 0, 20, 0, false), Blocked, Blocked)
+            == new Guidance(0, 0, 139), "Holy III outside radius");
+        Require(Guidance.Check(25860, 0, 8, 0, false) == Ready, "Holy edge");
+        Require(Guidance.Check(25866, 0, 6, 0, false) == Distant, "Art of War II");
+        Require(Guidance.Check(37032, 0, 6, 0, false) == Distant, "Eukrasian Dyskrasia");
+        Require(Guidance.Check(7520, 0, 30, 0, false) == Ready, "self buff");
+        Require(Guidance.Check(121, 1, 2, 25, false) == Blocked, "cost failure");
+        Require(Guidance.Check(3577, 1, 2, 25, false) == Blocked, "locked action");
+        Require(Guidance.Check(9, 0, 10, 3, true) == Distant, "melee range");
+        Require(Guidance.Check(9, 0, 2, 3, true) == Blocked, "line of sight");
+        Require(new Guidance(9, 20, 0).Filter(Blocked, Ready, Blocked) == new Guidance(0, 20, 0), "blue only");
+        Require(!Guidance.CheckRecast(false, 57) && Guidance.CheckRecast(false, 4)
+            && Guidance.CheckRecast(true, 57), "GCD preview versus independent cooldown");
+
+        foreach (int level in new[] { 29, 30, 35, 39, 40, 44, 45, 50 })
+        {
+            var sync = new Melee(level, false, 7477);
+            Require(sync.Samurai(true,false,false,false,50,false,0).Primary == (level >= 40 ? 7479 : 7478), $"healthy bleed {level}");
+            Require(sync.Samurai(true,false,false,false,0,false,0).Primary == (level >= 30 ? 7867 : 7478), $"new target {level}");
+            Require((sync with { Aoe = true }).Samurai(true,false,false,false,0,false,0).Primary ==
+                (level is >= 40 and < 45 ? 7479 : 7483), $"pack {level}");
+        }
+        Require(new Melee(35,false,7477) { FastBuffMissing = true }.Samurai(true,false,false,false,50,false,0).Primary == 7479, "Fuka");
+        Require(new Melee(44,true,7479).Samurai(true,false,false,false,50,false,0).Primary == 7482, "Kasha before Oka");
+        var m = new Melee(100,false,0);
+        foreach (bool area in new[] { false, true })
+        {
+            var r = m with { Aoe = area };
+            uint Step(int stacks, bool harvest, bool perfect = false, bool reaver = false) =>
+                r.Reaper(40,reaver,false,stacks,false,false,perfect,0,harvest).Primary;
+            Require(Step(0,false) != 24385 && Step(0,true) == 24385, "Harvest lockout");
+            Require(Step(0,true,false,true) != 24385, "finish Reaver first");
+            Require(Step(5,false) == (area ? 24384 : 24382) && Step(1,false) == 24398 && Step(0,false,true) == 24398, "Enshroud to Perfectio");
+        }
+        foreach (int gauge in new[] { 0, 49, 50 })
+            Require(Melee.CanEnshroud(gauge,true) && Melee.CanEnshroud(gauge,false) == (gauge >= 50), "Ideal Host");
+        Require(m.Monk(false,false,0,0,0,false,0,true).Primary == 36949 &&
+            m.Monk(false,false,0,0,0,false,0,true,true).Primary == 36950, "Replies");
+        Require(m.DiveFollowUp(true,false) == 36953 && m.DiveFollowUp(false,true) == 36956 &&
+            m.DiveFollowUp(false,false) == 0, "dive expiry");
+        Require(m.CanBunshin(50,false) && !m.CanBunshin(49,false) && !m.CanBunshin(50,true), "Bunshin");
+        Require(m.SamuraiBurst(50,false,false) == 16482 && m.SamuraiBurst(50,true,true) == 36964 &&
+            m.SamuraiBurst(49,true,false) == 0, "Ikishoten and Zanshin");
+        Require(m.Samurai(false,false,false,false,0,false,0,true).Primary == 25781 &&
+            m.Samurai(false,false,false,false,0,false,0,false,true).Primary == Jobs.Button(25782), "Namikiri");
+        Require(Jobs.IsFollowUp(16482,new Guidance(0,36964,0)) && !Jobs.IsFollowUp(16482,default), "replacement");
+        var d = new Dancer(100,false,0,0,0);
+        Require((d with { Improvising = true }).Decide() == default && d.Decide().Primary == 15989, "Improvisation and cancellation");
+        var tool = new Machinist(94,true,0,0,0) { Drill = true };
+        Require(tool.Decide().Primary == 16499 && (tool with { BioblasterRemaining = 14 }).Decide().Primary == 2870 &&
+            (tool with { BioblasterRemaining = 3 }).Decide().Primary == 16499 &&
+            (tool with { BioblasterRemaining = 9, ToolCapped = true }).Decide().Primary == 16499, "two tool charges");
+        Require(new BlackMage(25,false,400,true,false,0).Decide() == default, "Transpose cooldown");
+        var red = new Rotation(100,0,0,false,false,false,false,false,0,37004,25855,25856,true,true)
+            { Combat = true, Buffed = true, Vice = 15 };
+        Require(red.Decide().Secondary == 0 && (red with { Weave = true }).Decide().Secondary == 7521, "ranged Manafication");
+        Require((red with { Swordplay = true, InRange = true }).Decide() == new Guidance(7504,0,0) &&
+            (red with { Combo = 45960 }).NextStrike == 7512 && (red with { Combo = 45961 }).NextStrike == 7516, "adjusted strikes");
+        Console.WriteLine($"{count} audit regression checks passed");
+    }
+}

@@ -3,6 +3,7 @@ namespace HaniRotation;
 // Recommendations use base hotbar IDs. Upgrades and replacements are matched in Jobs.Button.
 internal readonly record struct Dancer(int Level, bool Aoe, uint Combo, int Esprit, int Feathers)
 {
+    public bool Improvising { get; init; }
     public bool Dancing { get; init; }
     public bool Technical { get; init; }
     public uint Step { get; init; }
@@ -22,6 +23,7 @@ internal readonly record struct Dancer(int Level, bool Aoe, uint Combo, int Espr
 
     public Guidance Decide()
     {
+        if (Improvising) return default;
         if (Dancing)
             return new(Step is >= 15999 and <= 16002 ? Step : Technical ? 15998u : 15997u, 0, 0);
 
@@ -95,6 +97,8 @@ internal readonly record struct Bard(int Level, bool Aoe, float Venom, float Win
 internal readonly record struct Machinist(int Level, bool Aoe, uint Combo, int Heat, int Battery)
 {
     public bool Overheated { get; init; }
+    public float BioblasterRemaining { get; init; }
+    public bool ToolCapped { get; init; }
     public bool Drill { get; init; }
     public bool Anchor { get; init; }
     public bool Saw { get; init; }
@@ -116,7 +120,7 @@ internal readonly record struct Machinist(int Level, bool Aoe, uint Combo, int H
             Level >= 96 && Excavator ? 25788u :
             Level >= 100 && FullMetal ? 36982u :
             Level >= 90 && Saw ? 25788u :
-            Level >= 58 && Drill ? (groups && Level >= 72 ? 16499u : 16498u) :
+            Level >= 58 && Drill && (!groups || Level < 72 || BioblasterRemaining <= 3 || ToolCapped) ? (groups && Level >= 72 ? 16499u : 16498u) :
             Level >= 4 && Anchor && (!groups || Level >= 76) ? 2872u :
             groups ? 2870u :
             Level >= 26 && Combo == 2868 ? 2873u :

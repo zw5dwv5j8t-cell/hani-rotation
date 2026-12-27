@@ -9,6 +9,7 @@ internal static class Program
 {
     private static void Main()
     {
+        AuditChecks.Run();
         CasterChecks.Run();
         RangedChecks.Run();
         MeleeChecks.Run();
@@ -61,7 +62,7 @@ internal static class Program
                 throw new Exception("Highlight outside icon");
         }
         Console.WriteLine("Six highlight scales passed");
-        var start = new Rotation(100, 0, 0, false, false, false, false, false, 0, 37004, 25855, 25856, true, true);
+        var start = new Rotation(100, 0, 0, false, false, false, false, false, 0, 37004, 25855, 25856, true, true) { Combat = true, Weave = true, EmboldenIn = 60, ManaficationIn = 60 };
         static void Check(Rotation state, uint primary, uint secondary = 7517, uint approach = 0)
         {
             if (state.Decide() != new Guidance(primary, secondary, approach)) throw new Exception(state.ToString());
@@ -77,7 +78,7 @@ internal static class Program
         Check(start with { Combo = 7528, InRange = true }, 7516);
         Check(start with { Thunder = 7525, Aero = 7526, Black = 10 }, 7507);
         Check(ready with { Jolt = 16530, InRange = true, Contre = false, Fleche = false }, 7503, 0);
-        Check(start with { Pull = true }, 7505);
+        Check(start with { Pull = true, Combat = false, Weave = false }, 7505, 0);
         Check(start.Preview(25855), 7507);
         Check(start.Preview(37004), 7505);
         Check(start.Preview(7511), 7505);
@@ -86,7 +87,7 @@ internal static class Program
         Check(start with { Level = 34, Black = 20, White = 20, InRange = true }, 7504, 0);
         Check(start with { Level = 35, Black = 20, White = 20, InRange = true }, 7503, 0);
         Check(start with { Level = 35, Black = 35, White = 35, InRange = true }, 7504, 0);
-        var pair = start with { Combat = true, Weave = true, Black = 6, White = 6, Swift = true, InRange = true };
+        var pair = start with { EmboldenIn = 0, ManaficationIn = 0, Combat = true, Weave = true, Black = 6, White = 6, Swift = true, InRange = true };
         Check(pair, 7503, 7561);
         Check(pair with { Instant = true, Swift = false }, 7505);
         var burst = pair with { Black = 12, Swift = false, Fleche = false };
@@ -108,7 +109,7 @@ internal static class Program
         Check(group with { Level = 15, Instant = true }, 7509, 0);
         Check(group with { Level = 18, Black = 7 }, 16524, 0);
         Check(group with { Level = 22, Black = 7 }, 16525, 0);
-        Check(group with { Pull = true }, 16524, 7519);
+        Check(group with { Pull = true, Combat = false, Weave = false }, 16524, 0);
         Check(group.Preview(16524), 7509, 7519);
         Check(group.Preview(16525), 7509, 7519);
         Check(group with { Accelerated = true }, 7509, 7519);

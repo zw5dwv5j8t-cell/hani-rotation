@@ -38,6 +38,31 @@ internal static class Jobs
         _ => "No supported job active"
     };
 
+    public static bool IsFollowUp(uint parent, Guidance guide) => parent switch
+    {
+        25766 => guide.Primary == 36949,
+        7395 => guide.Primary == 36950,
+        96 => guide.Secondary == 36953,
+        16480 => guide.Secondary == 36956,
+        16482 => guide.Secondary == 36964,
+        _ => false
+    };
+
+    // Damaging point-blank actions only. Party buffs and dance steps have no proximity requirement.
+    public static int Radius(uint action) => action switch
+    {
+        139 or 25860 or 7488 or 16485 or 36965 or 36967 => 8,
+        16003 or 16004 or >= 16191 and <= 16196 or 25790 or 36984 => 15,
+        3571 or 7444 => 20,
+        23 or 41 or 51 or 62 or 70 or 2254 or 3545 or 3550 or 3621 or 3639 or 7381 or 7391 or
+        7484 or 7485 or 7491 or >= 15993 and <= 15996 or 16008 or 16141 or 16149 or 16159 or
+        16163 or 16457 or 16458 or 16462 or 16463 or 16468 or 16473 or 16488 or 16539 or
+        24297 or 24315 or 24376 or 24377 or 24379 or 24381 or 25752 or 25760 or 25767 or
+        25768 or 25780 or 25866 or 25882 or >= 34614 and <= 34619 or >= 34623 and <= 34626 or
+        34635 or 34638 or 34639 or 36924 or 36931 or 36936 or 36948 or 37032 => 5,
+        _ => 0
+    };
+
     // Match upgraded and temporarily transformed actions to their hotbar buttons.
     public static uint Button(uint id) => id switch
     {
@@ -60,7 +85,7 @@ internal static class Jobs
         25770 => 86, 16478 => 92, 36957 => 2248, 3566 => 2246,
         36959 => 7401, 36960 => 7402, 36958 => 2258,
         36963 => 7477, 25780 => 7483, 7487 or 7488 or 7489 or 36965 or 36966 => 7867,
-        16485 or 16486 or 36967 or 36968 => 16483,
+        25782 => 25781, 16485 or 16486 or 36967 or 36968 => 16483,
         24395 or 36970 => 24382, 24396 or 36971 => 24383, 24397 or 36972 => 24384,
         24390 or 24391 or 24399 => 24389, 24400 => 24392, 36973 => 24398,
         34608 or 34610 or 34612 => 34606, 34609 or 34611 or 34613 => 34607,
