@@ -9,6 +9,20 @@ internal static class Program
 {
     private static void Main()
     {
+        if (HighlightBounds.Layers != 4) throw new Exception("Glow layer count changed");
+        foreach (float scale in new[] { .6f, .8f, 1f, 1.2f, 1.5f, 2f })
+        for (int layer = 0; layer < HighlightBounds.Layers; layer++)
+        {
+            var pos = new Vector2(102.5f, 46);
+            var size = new Vector2(40, 40) * scale;
+            if (!HighlightBounds.TryFit(pos, size, layer, out var frame) || frame.Thickness != 2f ||
+                frame.Min != pos + new Vector2(2 + layer) ||
+                !Vector2.GreaterThanOrEqualAll(frame.Min - new Vector2(frame.Thickness / 2), pos) ||
+                !Vector2.LessThanOrEqualAll(frame.Max + new Vector2(frame.Thickness / 2), pos + size) ||
+                Vector2.Distance((frame.Min + frame.Max) / 2, pos + size / 2) > .001f)
+                throw new Exception("Highlight outside icon");
+        }
+        Console.WriteLine("Six highlight scales passed");
         var start = new Rotation(100, 0, 0, false, false, false, false, false, 0, 37004, 25855, 25856, true, true);
         static void Check(Rotation state, uint primary, uint secondary = 7517, uint approach = 0)
         {

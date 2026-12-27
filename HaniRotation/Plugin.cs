@@ -19,7 +19,8 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player)
     {
         config = Pi.GetPluginConfig() as Configuration ?? new Configuration();
-        settings = new SettingsWindow(config, () => Pi.SavePluginConfig(config));
+        settings = new SettingsWindow(config, () => Pi.SavePluginConfig(config),
+            () => Pi.OpenPluginInstallerTo(Dalamud.Interface.PluginInstallerOpenKind.UpdateablePlugins, "Hani Rotation"));
         hotbar = new HotbarPrototype(GameGui, config, new CombatState(objects, targets, gauges, client, player));
         windows.AddWindow(settings);
         Commands.AddHandler("/hanirotation", new CommandInfo(OnCommand) { HelpMessage = "Open Hani Rotation settings." });

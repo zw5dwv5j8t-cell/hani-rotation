@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="../../HaniRotation/HighlightBounds.cs" Link="HighlightBounds.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../HaniRotation/Rotation.cs" Link="Rotation.cs" /><Compile Include="../../HaniRotation/Configuration.cs" Link="Configuration.cs" /><Reference Include="Newtonsoft.Json"><HintPath>$(DalamudHome)/Newtonsoft.Json.dll</HintPath></Reference></ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 # Hani Rotation
 
-Red Mage single-target and AoE preview 0.1.3.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
+Red Mage single-target and AoE preview 0.1.4.0. Target a training dummy and follow the green button. Use blue abilities between spells. Orange means move closer when ready for melee. You press every button yourself.
 
 Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. Keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 
@@ -23,3 +23,4 @@ Use the accompanying `HaniRotation-development.zip`, built against Dalamud API 1
 Use .NET 10, Dalamud.NET.Sdk 15.0.0, and a compatible API 15 Dalamud installation. Run `dotnet build HaniRotation/HaniRotation.csproj -c Release`; SDK packaging produces `HaniRotation/bin/Release/HaniRotation/latest.zip`. On Linux, set `DALAMUD_HOME` to the directory containing the matching Dalamud assemblies. No game files are included. See [development notes](DEVELOPMENT.md) and [handoff](HANDOFF.md).
 
 The repository currently has no selected license; public availability does not grant reuse rights. The custom plugin repository contains a testing-only prototype; no production release has been published.
+For future updates, open /hanirotation and select **Open Dalamud updates**. Choose Update if Hani Rotation appears.

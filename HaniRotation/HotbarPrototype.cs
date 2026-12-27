@@ -39,18 +39,21 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach)) continue;
                 var icon = slots[i].Icon;
                 if (icon == null || !Visible(&icon->AtkResNode)) continue;
-                var node = icon->AtkResNode.ParentNode;
-                node = node == null ? null : node->ParentNode;
-                if (node == null) continue;
-                var p = new Vector2(node->ScreenX, node->ScreenY);
-                var size = new Vector2(node->Width, node->Height) * bar->AtkUnitBase.Scale;
-                if (size.X <= 0 || size.Y <= 0) continue;
+                // The slot container includes padding. Use the actual icon's screen
+                // transform, which already incorporates the hotbar and HUD scales.
+                ref var node = ref icon->AtkResNode;
+                var origin = new Vector2(node.ScreenX, node.ScreenY);
+                var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
                 var draw = ImGui.GetForegroundDrawList();
                 var c = button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
-                for (var n = 4; n >= 1; n--) {
-                    var alpha = c.W * (0.12f + (4 - n) * 0.18f);
-                    var color = ImGui.ColorConvertFloat4ToU32(new Vector4(c.X, c.Y, c.Z, alpha));
-                    draw.AddRect(p - new Vector2(n), p + size + new Vector2(n), color, 5f, ImDrawFlags.None, 2f);
+                for (int layer = 0; layer < HighlightBounds.Layers; layer++)
+                {
+                    if (!HighlightBounds.TryFit(origin, size, layer, out var outline)) break;
+                    // Bright core with a softer falloff toward the icon center.
+                    var glow = layer == 1 ? Vector4.Lerp(c, Vector4.One, 0.45f) : c;
+                    glow.W = c.W * (layer switch { 0 => 0.85f, 1 => 1f, 2 => 0.65f, _ => 0.32f });
+                    var color = ImGui.ColorConvertFloat4ToU32(glow);
+                    draw.AddRect(outline.Min, outline.Max, color, 5f, ImDrawFlags.None, outline.Thickness);
                 }
             }
         }
