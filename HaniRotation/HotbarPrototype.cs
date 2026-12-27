@@ -36,13 +36,17 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
             {
                 ref var action = ref hotbar.Slots[i];
                 if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
-                var button = Casters.Button(action.CommandId);
+                var button = Jobs.Button(action.CommandId);
                 // Optional action replacement can put the follow-up on the original key.
-                if ((button == 34662 && guide.Primary == 34663) || (button == 25801 && guide.Secondary == 36991) ||
+                if ((guide.Primary is >= 15999 and <= 16002 && button is >= 15989 and <= 15996) ||
+                    (button == 107 && guide.Primary == 36976) || (button == 25785 && guide.Primary == 36977) ||
+                    (button == 3559 && guide.Secondary == 7404) || (button == 7414 && guide.Primary == 36982) ||
+                    (button == 16011 && guide.Primary == 25792) || (button == 15997 && guide.Primary == 36983) ||
+                    (button == 34662 && guide.Primary == 34663) || (button == 25801 && guide.Secondary == 36991) ||
                     (button == 142 && guide.Primary == 141))
                 {
                     var actions = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
-                    if (actions != null) button = Casters.Button(actions->GetAdjustedActionId(button));
+                    if (actions != null) button = Jobs.Button(actions->GetAdjustedActionId(button));
                 }
                 if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach)) continue;
                 var icon = slots[i].Icon;

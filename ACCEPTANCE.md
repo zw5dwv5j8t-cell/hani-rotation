@@ -1,7 +1,10 @@
-# Four-caster testing pass
+# Seven-job testing pass
 
-Update to 0.2.0.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
+Update to 0.3.0.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
 
+- Dancer — keep the dummy targeted. Start Standard Step, follow both steps and check the finish. Repeat with Technical Step if available. Check Fan Dance and the group combo.
+- Bard — apply both damage effects, then change dummies. Check the suggestions change with the target. Watch for a song, Iron Jaws and area attacks in group mode.
+- Machinist — check the three-shot combo and tools, then try Hypercharge and group mode. Watch for the turret or Queen when Battery reaches 50.
 - Black Mage — watch MP fall during fire spells and recover in ice. Check Thunder and the switch to area spells.
 - Summoner — start without Carbuncle, then try a trance and elemental summons. Look for Gemshine in single target and Precious Brilliance in groups once unlocked. Skip movement actions if unsafe.
 - Pictomancer — begin with empty canvases. Try drawing motifs, using muses and following the changing color and hammer buttons.
@@ -9,7 +12,7 @@ Update to 0.2.0.0 through /xlplugins. Open /hanirotation and leave it open as yo
 
 ## A few minutes as Red Mage
 
-1. Open /xlplugins and install or update Hani Rotation to 0.2.0.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
+1. Open /xlplugins and install or update Hani Rotation to 0.3.0.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
 2. Stand a few steps away from a training dummy and target it. Press the green button. Watch for the suggestion to change during a cast. Try a different spell and see whether the next suggestion still makes sense.
 3. Blue marks abilities to use between spells. Keep Swiftcast, Fleche, Contre Sixte, Engagement, Acceleration, Embolden and Manafication visible if unlocked. Keep casting green while both mana bars fill.
 4. At level 50 or above, build at least 50 of both colors at a distance. Look for orange on Riposte. Walk close and follow green through the melee combo and any finishers you have unlocked.

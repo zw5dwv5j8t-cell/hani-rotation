@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.0.0</Version>
+    <Version>0.3.0.0</Version>
     <Author>Hani</Author>
     <Name>Hani Rotation</Name>
     <Punchline>Manual rotation guidance.</Punchline>
-    <Description>Red Mage, Black Mage, Summoner and Pictomancer guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange a melee action out of range.</Description>
+    <Description>Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard and Machinist guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange a melee action out of range.</Description>
     <RepoUrl>https://github.com/zw5dwv5j8t-cell/hani-rotation</RepoUrl>
   </PropertyGroup>
 </Project>

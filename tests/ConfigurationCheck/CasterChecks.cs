@@ -13,11 +13,11 @@ internal static class CasterChecks
                 throw new Exception($"Caster case {count}: expected {primary}/{secondary}, got {actual}");
         }
         foreach (var (id, probe) in new (uint, uint)[] { (35,7503), (25,142), (27,163), (42,34650), (41,0), (0,0), (35,7503) })
-            if (Casters.Probe((Caster)id) != probe) throw new Exception($"Wrong target check for {id}");
+            if (Jobs.Probe((JobId)id) != probe) throw new Exception($"Wrong target check for {id}");
         foreach (var (upgrade, button) in new (uint, uint)[] { (36987,7447), (25794,147), (36992,25800),
             (25840,25804), (25834,25884), (36994,163), (25885,25822), (34661,34659),
             (34680,34678), (34673,35347), (34663,34663), (37004,7503) })
-            if (Casters.Button(upgrade) != button) throw new Exception($"Bad button for {upgrade}");
+            if (Jobs.Button(upgrade) != button) throw new Exception($"Bad button for {upgrade}");
 
         var fire = new BlackMage(100, false, 10000, true, false, 3);
         Expect(fire.Decide(), 3577);

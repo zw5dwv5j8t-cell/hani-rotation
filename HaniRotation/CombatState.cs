@@ -8,14 +8,14 @@ namespace HaniRotation;
 
 internal sealed class CombatState(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies)
 {
-    public Caster Job => player.IsLoaded ? (Caster)(objects.LocalPlayer?.ClassJob.RowId ?? 0) : Caster.None;
+    public JobId Job => player.IsLoaded ? (JobId)(objects.LocalPlayer?.ClassJob.RowId ?? 0) : JobId.None;
 
     public unsafe Guidance Read(bool aoe)
     {
         var p = objects.LocalPlayer;
         var t = targets.Target;
         var job = Job;
-        uint probe = Casters.Probe(job);
+        uint probe = Jobs.Probe(job);
         if (probe == 0 || p == null || p.IsDead || client.IsPvP ||
             t == null || !t.IsTargetable || t.IsDead || t.Address == 0 || p.Address == 0) return default;
         var am = ActionManager.Instance();
@@ -25,7 +25,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         bool combat = (p.StatusFlags & StatusFlags.InCombat) != 0;
         float Remaining(uint id) => am->IsRecastTimerActive(ActionType.Action, id)
             ? System.Math.Max(0, am->GetRecastTime(ActionType.Action, id) - am->GetRecastTimeElapsed(ActionType.Action, id)) : 0;
-        if (job != Caster.RedMage)
+        if (job != JobId.RedMage)
         {
             bool weave = combat && !p.IsCasting && Remaining(am->GetAdjustedActionId(probe)) >= .55f;
             bool Ready(uint id) => am->GetActionStatus(ActionType.Action, am->GetAdjustedActionId(id)) == 0;
@@ -36,7 +36,77 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 return false;
             }
 
-            if (job == Caster.BlackMage)
+            uint combo = am->Combo.Timer > 0 ? Jobs.Button(am->Combo.Action) : 0;
+            bool CanWeave(uint id) => weave && Ready(id);
+            if (job == JobId.Dancer)
+            {
+                var dnc = gauges.Get<DNCGauge>();
+                if (dnc.IsDancing)
+                {
+                    bool technical = Has(1819) || am->GetAdjustedActionId(15998) is 16004 or >= 16193 and <= 16196;
+                    return new Dancer(level, aoe, 0, 0, 0)
+                    {
+                        Dancing = true, Technical = technical,
+                        Step = dnc.CompletedSteps >= (technical ? 4 : 2) ? 0u : (uint)dnc.NextStep
+                    }.Decide();
+                }
+                return new Dancer(level, aoe, combo, dnc.Esprit, dnc.Feathers)
+                {
+                    StandardReady = Remaining(15997) == 0,
+                    TechnicalReady = Remaining(15998) == 0,
+                    Symmetry = Has(2693) || Has(3017), Flow = Has(2694) || Has(3018),
+                    LastDance = Has(3867), Starfall = Has(2700), Tillana = Has(2698), Dawn = Has(3869),
+                    Fan3 = Has(1820) && CanWeave(16009), Fan4 = Has(2699) && CanWeave(25791),
+                    Fan = dnc.Feathers > 0 && CanWeave(aoe && level >= 50 ? 16008u : 16007u),
+                    Flourish = CanWeave(16013), Devilment = CanWeave(16011)
+                }.Decide();
+            }
+
+            if (job == JobId.Bard)
+            {
+                var brd = gauges.Get<BRDGauge>();
+                float venom = 0, wind = 0;
+                if ((!aoe || level < 18) && t is Dalamud.Game.ClientState.Objects.Types.IBattleChara foe)
+                    foreach (var effect in foe.StatusList)
+                    {
+                        if (effect.SourceId != p.EntityId) continue;
+                        if (effect.StatusId is 124 or 1200) venom = effect.RemainingTime;
+                        if (effect.StatusId is 129 or 1201) wind = effect.RemainingTime;
+                    }
+                bool end = brd.SongTimer <= 2500;
+                return new Bard(level, aoe, venom, wind, brd.SoulVoice)
+                {
+                    Proc = Has(3861) || Has(122) || Has(128), Blast = Has(2692),
+                    Encore = Has(3863), Resonant = Has(3862),
+                    SongEnding = end, Minuet = end && CanWeave(3559), Ballad = end && CanWeave(114),
+                    Paeon = end && CanWeave(116),
+                    Pitch = (brd.Repertoire >= 3 || end && brd.Repertoire > 0) && CanWeave(7404),
+                    Raging = CanWeave(101), BattleVoice = CanWeave(118), Finale = CanWeave(25785),
+                    Barrage = CanWeave(107), Empyreal = CanWeave(3558), Sidewinder = CanWeave(3562),
+                    Bloodletter = CanWeave(aoe && level >= 45 ? 117u : 110u)
+                }.Decide();
+            }
+
+            if (job == JobId.Machinist)
+            {
+                var mch = gauges.Get<MCHGauge>();
+                if (Has(1205)) return default; // Do not suggest breaking Flamethrower.
+                uint tool = aoe && level >= 72 ? 16499u : 16498u;
+                return new Machinist(level, aoe, combo, mch.Heat, mch.Battery)
+                {
+                    Overheated = mch.IsOverheated, FreeHeat = Has(3864),
+                    Drill = level >= 58 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
+                    Anchor = Remaining(am->GetAdjustedActionId(2872)) == 0,
+                    Saw = Remaining(25788) == 0, Excavator = Has(3865), FullMetal = Has(3866),
+                    Reassemble = !Has(851) && CanWeave(2876),
+                    Robot = !mch.IsRobotActive && CanWeave(2864),
+                    Wildfire = am->GetAdjustedActionId(2878) == 2878 && CanWeave(2878),
+                    Stabilizer = !Has(3866) && CanWeave(7414), Hypercharge = CanWeave(17209),
+                    Gauss = CanWeave(2874), Ricochet = CanWeave(2890)
+                }.Decide();
+            }
+
+            if (job == JobId.BlackMage)
             {
                 var blm = gauges.Get<BLMGauge>();
                 bool thunder = Has(3870);
@@ -52,7 +122,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 }.Decide();
             }
 
-            if (job == Caster.Summoner)
+            if (job == JobId.Summoner)
             {
                 var smn = gauges.Get<SMNGauge>();
                 uint flow = am->GetAdjustedActionId(25822);
@@ -74,7 +144,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 }.Decide();
             }
 
-            if (job != Caster.Pictomancer) return default;
+            if (job != JobId.Pictomancer) return default;
             var pct = gauges.Get<PCTGauge>();
             return new Pictomancer(level, aoe)
             {

@@ -1,4 +1,10 @@
-# Hani Rotation 0.2.0.0
+# Hani Rotation 0.3.0.0
+
+Same testing feed. No main branch observed. Jobs.cs holds detection and button aliases for seven jobs. Ranged.cs adds basic manual Dancer, Bard and Machinist guidance in both modes. Keep an enemy targeted for dance steps. Partner selection stays manual. The four caster rotations and appearance settings are unchanged.
+
+Release build clean. 43 ranged and 93 prior scenarios passed along with detection, button aliases, configuration, geometry and API 15 ZIP checks. No Windows or live game test. Next run ACCEPTANCE.md with attention to changing dance buttons, song and effect timers, charged tools and level sync. Disable through /xlplugins if needed. Previous 0.2.0.0 archive retained.
+
+## Hani Rotation 0.2.0.0
 
 Testing branch only, same /testing/repo.json. No main branch observed. Automatic job detection uses the current job and a hostile spell specific to that job. Settings show the detected name. Unsupported jobs return no guidance. Red Mage retains its previous rotation. Black Mage, Summoner and Pictomancer use basic current-state priorities, shared manual AoE and shared appearance. No automated input.
 
