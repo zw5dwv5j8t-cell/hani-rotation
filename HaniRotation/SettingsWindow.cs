@@ -88,6 +88,8 @@ internal sealed class SettingsWindow : Window
 
     private void DrawDamage()
     {
+        var diagnostics = config.DamageDiagnostics;
+        if (ImGui.Checkbox("Show damage diagnostics", ref diagnostics)) { config.DamageDiagnostics = diagnostics; edits.Changed(); }
         if (ImGui.RadioButton("Single Target", !config.Aoe) && config.Aoe) { config.Aoe = false; edits.Changed(); }
         ImGui.SameLine();
         if (ImGui.RadioButton("AoE (groups)", config.Aoe) && !config.Aoe) { config.Aoe = true; edits.Changed(); }

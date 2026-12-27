@@ -18,6 +18,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
     {
         if (!config.Enabled) return;
         var guide = state.Read(config.Aoe);
+        bool hadDamage = guide != default;
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
         var job = config.HealingEnabled ? state.Job : JobId.None;
         var heal = Healing.Probe(job) != 0 ? healing.ReadAndDraw(job) : default;
@@ -25,12 +26,21 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         if (job == JobId.Sage && heal.Preventive && heal.Action is 24290 or 24284 or 24286) guide = default;
         var warning = mitigation.Read(state.Job);
         if (warning.Action is 24290 or 24286) guide = default;
+        if (config.DamageDiagnostics)
+        {
+            state.Diagnostic = guide != default ? "Waiting for hotbar" :
+                hadDamage ? "Shield takes priority" :
+                state.Attempt == default ? state.Pause : $"Blocked · {state.Attempt.Primary} / {state.Attempt.Secondary}";
+            if (!hadDamage && state.Attempt != default) state.LastGap = state.Diagnostic;
+        }
+        else state.LastGap = "";
         if (guide == default && heal.Action == 0 && warning.Action == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
         if (bars == null) return;
         var time = ImGui.GetTime();
+        int matches = 0;
         foreach (var name in Names)
         {
             var bar = (AddonActionBarBase*)gui.GetAddonByName(name, 1).Address;
@@ -76,11 +86,17 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 // transform, which already incorporates the hotbar and HUD scales.
                 ref var node = ref icon->AtkResNode;
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
+                if (button == guide.Primary || button == guide.Secondary || button == guide.Approach) matches++;
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
                 var c = button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent);
             }
+        }
+        if (config.DamageDiagnostics && guide != default)
+        {
+            state.Diagnostic = $"Main {guide.Primary} · Weave {guide.Secondary} · Range {guide.Approach} · Visible {matches}";
+            if (matches == 0) state.LastGap = state.Diagnostic;
         }
     }
 

@@ -6,7 +6,8 @@ internal readonly record struct Guidance(uint Primary, uint Secondary, uint Appr
 {
     // Retry only independently timed tools. Preserve approach cues and special sequences.
     public bool RetryWithoutTool(Availability main) =>
-        main == Availability.Blocked && Primary is 24380 or 24381 or 16498 or 16499 or 24289;
+        main == Availability.Blocked && Primary is 24380 or 24381 or 16498 or 16499 or 24289
+            or 16146 or 25760 or 15997 or 15998 or 25800 or 25788 or 2872;
 
     public static bool CheckRecast(bool ability, int group) => ability || group != 57;
 

@@ -17,16 +17,24 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
     private static unsafe float RecastLeft(ActionManager* am, uint id) => am->IsRecastTimerActive(ActionType.Action, id)
         ? System.Math.Max(0, am->GetRecastTime(ActionType.Action, id) - am->GetRecastTimeElapsed(ActionType.Action, id)) : 0;
 
+    public string LastGap { get; set; } = "";
+    public string Diagnostic { get; set; } = "";
+    public string Pause { get; private set; } = "";
+    public Guidance Attempt { get; private set; }
+    private readonly System.Collections.Generic.HashSet<uint> skipped = new();
+
     public unsafe Guidance Read(bool aoe)
     {
         zoneAdjusted = 0;
-        var guide = Select(aoe, out uint viperCombo);
+        skipped.Clear();
+        var guide = Select(aoe, out uint viperCombo, out bool dancing);
+        Attempt = guide;
         if (zoneAdjusted == 0 && guide == default) ZoneTrace = "";
         if (guide == default) return default;
         var p = objects.LocalPlayer;
         var t = targets.Target;
         var am = ActionManager.Instance();
-        if (p == null || t == null || p.Address == 0 || t.Address == 0 || am == null) return default;
+        if (p == null || p.Address == 0 || am == null || (!dancing && (t == null || t.Address == 0))) return default;
 
         Availability Check(uint button, bool ability)
         {
@@ -42,6 +50,8 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (status != 0 && recast && !ability && Pictomancer.IsTimedSpell(id) &&
                 Pictomancer.ReadyByNextCast(RecastLeft(am, id), RecastLeft(am, Jobs.Probe(JobId.Pictomancer))))
                 status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, false, false);
+            if (dancing) return status == 0 ? Availability.Ready : Availability.Blocked;
+            if (t == null) return Availability.Blocked;
             float reach = ActionManager.GetActionRange(id);
             float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
             bool blocked = reach != 0 &&
@@ -53,34 +63,57 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         }
 
         var main = Check(guide.Primary, false);
-        if (guide.RetryWithoutTool(main))
+        while (!dancing && guide.RetryWithoutTool(main) && skipped.Add(guide.Primary))
         {
             // Recompute the weave too (e.g. Reassemble may no longer fit).
-            guide = Select(aoe, out _, skipTool: true);
+            guide = Select(aoe, out _, out dancing);
             main = Check(guide.Primary, false);
         }
-        else if (main == Availability.Blocked && viperCombo != 0 && viperCombo != guide.Primary)
+        if (main == Availability.Blocked && viperCombo != 0 && viperCombo != guide.Primary)
         {
             guide = guide with { Primary = viperCombo };
             main = Check(viperCombo, false);
         }
+        Attempt = guide;
         return guide.Filter(main, Check(guide.Secondary, true),
             Check(guide.Approach, false));
     }
 
-    private unsafe Guidance Select(bool aoe, out uint viperCombo, bool skipTool = false)
+    private unsafe Guidance Select(bool aoe, out uint viperCombo, out bool dancing)
     {
         viperCombo = 0;
+        dancing = false;
+        Pause = "Inactive";
         var p = objects.LocalPlayer;
         var t = targets.Target;
         var job = Job;
         uint probe = Jobs.Probe(job);
-        if (probe == 0 || p == null || p.IsDead || client.IsPvP ||
-            t == null || !t.IsTargetable || t.IsDead || t.Address == 0 || p.Address == 0) return default;
+        if (probe == 0 || p == null || p.IsDead || client.IsPvP || p.Address == 0) return default;
         var am = ActionManager.Instance();
-        var enemy = (GameObject*)t.Address;
-        if (am == null || !ActionManager.CanUseActionOnTarget(probe, enemy)) return default;
+        if (am == null) return default;
         int level = player.EffectiveLevel;
+        // Only a dance already in progress can bypass the hostile target gate.
+        if (job == JobId.Dancer && gauges.Get<DNCGauge>() is { IsDancing: true } dance)
+        {
+            bool technical = am->GetAdjustedActionId(15998) is 16004 or >= 16193 and <= 16196;
+            foreach (var status in p.StatusList)
+            {
+                if (status.StatusId == 1827) return default;
+                if (status.StatusId == 1819) technical = true;
+            }
+            dancing = true;
+            return new Dancer(level, aoe, 0, 0, 0)
+            {
+                Dancing = true, Technical = technical,
+                Step = dance.CompletedSteps >= (technical ? 4 : 2) ? 0u : (uint)dance.NextStep
+            }.Decide();
+        }
+        Pause = "No valid enemy";
+        if (t == null || !t.IsTargetable || t.IsDead || t.Address == 0 ||
+            !ActionManager.CanUseActionOnTarget(probe, (GameObject*)t.Address)) return default;
+        Pause = "Rotation paused";
+        var enemy = (GameObject*)t.Address;
+        bool skipTool = skipped.Count != 0;
         bool combat = (p.StatusFlags & StatusFlags.InCombat) != 0;
         float Remaining(uint id) => RecastLeft(am, id);
         if (job != JobId.RedMage)
@@ -184,7 +217,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 if (weave)
                     ZoneTrace = $"Zone {Tank.ZoneAction(level)} (adjusted {zoneAdjusted}) · status {zoneStatus} · pick {skill}";
                 return tank.Gunbreaker(ammo, chain, Has(3840), Has(3886),
-                    level >= 60 && Remaining(16146) == 0, level >= 90 && Remaining(25760) == 0, skill);
+                    !skipped.Contains(16146) && level >= 60 && Remaining(16146) == 0, !skipped.Contains(25760) && level >= 90 && Remaining(25760) == 0, skill);
             }
 
             if (job is JobId.Monk or JobId.Dragoon or JobId.Ninja or JobId.Samurai or JobId.Reaper or JobId.Viper)
@@ -272,19 +305,10 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             {
                 var dnc = gauges.Get<DNCGauge>();
                 bool improvising = Has(1827);
-                if (!improvising && dnc.IsDancing)
-                {
-                    bool technical = Has(1819) || am->GetAdjustedActionId(15998) is 16004 or >= 16193 and <= 16196;
-                    return new Dancer(level, aoe, 0, 0, 0)
-                    {
-                        Dancing = true, Technical = technical,
-                        Step = dnc.CompletedSteps >= (technical ? 4 : 2) ? 0u : (uint)dnc.NextStep
-                    }.Decide();
-                }
                 return new Dancer(level, aoe, combo, dnc.Esprit, dnc.Feathers)
                 {
-                    StandardReady = Remaining(15997) == 0,
-                    TechnicalReady = Remaining(15998) == 0,
+                    StandardReady = !skipped.Contains(15997) && Remaining(15997) == 0,
+                    TechnicalReady = !skipped.Contains(15998) && Remaining(15998) == 0,
                     Improvising = improvising,
                     Symmetry = Has(2693) || Has(3017), Flow = Has(2694) || Has(3018),
                     LastDance = Has(3867), Starfall = Has(2700), Tillana = Has(2698), Dawn = Has(3869),
@@ -329,9 +353,9 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                     Overheated = mch.IsOverheated, FreeHeat = Has(3864),
                     BioblasterRemaining = tool == 16499 ? OwnEffect(1866) : 0,
                     ToolCapped = level >= 94 && am->GetCurrentCharges(tool) >= 2,
-                    Drill = !skipTool && level >= 58 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
-                    Anchor = Remaining(am->GetAdjustedActionId(2872)) == 0,
-                    Saw = Remaining(25788) == 0, Excavator = Has(3865), FullMetal = Has(3866),
+                    Drill = !skipped.Contains(tool) && level >= 58 && (am->GetCurrentCharges(tool) > 0 || Remaining(tool) == 0),
+                    Anchor = !skipped.Contains(2872) && Remaining(am->GetAdjustedActionId(2872)) == 0,
+                    Saw = !skipped.Contains(25788) && Remaining(25788) == 0, Excavator = Has(3865), FullMetal = Has(3866),
                     Reassemble = !Has(851) && CanWeave(2876),
                     Robot = !mch.IsRobotActive && CanWeave(2864),
                     Wildfire = am->GetAdjustedActionId(2878) == 2878 && CanWeave(2878),
@@ -367,7 +391,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                 return new Summoner(level, aoe)
                 {
                     Trance = trance, Pet = buddies.PetBuddy != null || smn.SummonTimerRemaining > 0,
-                    Charge = (combat || level >= 70) && Remaining(am->GetAdjustedActionId(25800)) == 0,
+                    Charge = !skipped.Contains(25800) && (combat || level >= 70) && Remaining(am->GetAdjustedActionId(25800)) == 0,
                     Ruby = smn.IsIfritReady, Topaz = smn.IsTitanReady, Emerald = smn.IsGarudaReady,
                     Attuned = smn.AttunementCount > 0, Further = Has(2701) || Has(1212) || Has(4399),
                     Stacks = smn.HasAetherflowStacks,

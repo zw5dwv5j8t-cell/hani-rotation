@@ -110,6 +110,20 @@ internal static class AuditChecks
                 Require(alternate.Primary == expected && alternate.Secondary != 2876, "fallback and weave");
                 Require(alternate.Filter(Blocked,Blocked,Blocked) == default, "unusable fallback hidden");
             }
+            var dancer = d with { Aoe = groups };
+            Retry((dancer with { StandardReady = true }).Decide(), dancer.Decide(), groups ? 15993u : 15989u);
+            Retry((dancer with { TechnicalReady = true }).Decide(), dancer.Decide(), groups ? 15993u : 15989u);
+            Require((dancer with { Dancing = true, Step = 15999 }).Decide().Primary == 15999 &&
+                (dancer with { Dancing = true, Technical = groups }).Decide().Primary == (groups ? 15998u : 15997u), "dance steps and finishes");
+            var summoner = new Summoner(50,groups) { Pet = true };
+            Retry((summoner with { Charge = true }).Decide(), summoner.Decide(), groups ? 16511u : 163u);
+            Retry((gun with { Saw = true }).Decide(), gun.Decide(), groups ? 2870u : 2868u);
+            Retry((gun with { Anchor = true }).Decide(), gun.Decide(), groups ? 2870u : 2868u);
+            var tank = new Tank(100,groups,0);
+            Guidance Fang(bool start, bool down, uint chain = 0) => tank.Gunbreaker(2,chain,false,false,start,down,0);
+            Retry(Fang(false,true), Fang(false,false), groups ? 16163u : 16162u);
+            if (!groups) Retry(Fang(true,false), Fang(false,false), 16162);
+            Require(Fang(false,false,16147).Primary == 16146, "preserve Gnashing combo");
             Retry(melee.Reaper(20,false,false,0,false,true,false,0),
                 melee.Reaper(20,false,false,0,false,false,false,0),groups ? 24376u : 24374u);
             Retry(sage.Sage(false,true,false,false),sage.Sage(false,false,false,false),groups ? 24297u : 24283u);

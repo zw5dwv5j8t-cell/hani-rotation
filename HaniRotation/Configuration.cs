@@ -9,6 +9,7 @@ public sealed class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public bool Enabled { get; set; } = true;
+    public bool DamageDiagnostics { get; set; }
     public bool Pulse { get; set; } = true;
     private int sizePercent = 100, borderPixels = 2, glowPercent = 75;
     public int SizePercent { get => sizePercent; set => sizePercent = Math.Clamp(value, 70, 120); }
