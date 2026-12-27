@@ -6,17 +6,17 @@
     "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange an action out of range. Optional healing guidance for all four healers highlights actions and party members.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.7.1.0",
+    "TestingAssemblyVersion": "0.8.0.0",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.1.0/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.1.0/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.7.1.0/HaniRotation.zip",
-    "LastUpdate": "1798399232",
-    "TestingChangelog": "Healing guidance now supports White Mage, Scholar, Astrologian and Sage. Customize regeneration, shields, refresh timing and healing colors. Damage, Healing and Shared appearance have separate collapsible sections."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.0/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.0/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.0/HaniRotation.zip",
+    "LastUpdate": "1798399864",
+    "TestingChangelog": "Open Mitigation and enable warnings for 452 known raidwide casts. All 21 jobs have manual mitigation guidance. Customize the countdown, purple highlight, extra glow in the final two seconds, duplicate checks and preemptive shields. Unknown and instant attacks are not predicted."
   }
 ]

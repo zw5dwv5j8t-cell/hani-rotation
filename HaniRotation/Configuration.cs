@@ -15,6 +15,15 @@ public sealed class Configuration : IPluginConfiguration
     public int BorderPixels { get => borderPixels; set => borderPixels = Math.Clamp(value, 1, 5); }
     public int GlowPercent { get => glowPercent; set => glowPercent = Math.Clamp(value, 0, 100); }
     public void ResetSliders() => (SizePercent, BorderPixels, GlowPercent) = (100, 2, 75);
+    public bool MitigationEnabled { get; set; }
+    public bool SkipCovered { get; set; } = true;
+    public bool PreShield { get; set; } = true;
+    public bool ShowIncoming { get; set; } = true;
+    public bool ExtraGlow { get; set; } = true;
+    private int warning = 4;
+    public int WarningSeconds { get => warning; set => warning = Math.Clamp(value, 1, 10); }
+    public static Vector4 DefaultMitigation => new(.75f, .34f, 1, 1);
+    public Vector4 MitigationColor { get; set; } = DefaultMitigation;
     public bool Aoe { get; set; }
     public bool Regeneration { get; set; } = true;
     public bool Shields { get; set; } = true;

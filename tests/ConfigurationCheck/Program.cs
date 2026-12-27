@@ -11,6 +11,7 @@ internal static class Program
     {
         UpdateChecks.Run();
         HealingChecks.Run();
+        MitigationChecks.Run();
         AuditChecks.Run();
         CasterChecks.Run();
         RangedChecks.Run();

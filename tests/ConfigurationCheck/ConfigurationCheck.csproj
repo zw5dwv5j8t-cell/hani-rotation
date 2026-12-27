@@ -9,4 +9,5 @@
   <ItemGroup><Compile Include="../../HaniRotation/Rotation.cs" Link="Rotation.cs" /><Compile Include="../../HaniRotation/Configuration.cs" Link="Configuration.cs" /><Reference Include="Newtonsoft.Json"><HintPath>$(DalamudHome)/Newtonsoft.Json.dll</HintPath></Reference></ItemGroup>
   <ItemGroup><Compile Include="../../HaniRotation/UpdateCheck.cs" Link="UpdateCheck.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../HaniRotation/Healing.cs" Link="Healing.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../HaniRotation/Mitigation.cs" /><Compile Include="../../HaniRotation/Raidwides.cs" /></ItemGroup>
 </Project>

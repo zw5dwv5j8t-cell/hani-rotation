@@ -17,7 +17,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Configuration config;
     private bool commandRegistered;
 
-    public Plugin(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies)
+    public Plugin(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies, IDataManager data)
     {
         config = Pi.GetPluginConfig() as Configuration ?? new Configuration();
         var state = new CombatState(objects, targets, gauges, client, player, buddies);
@@ -25,7 +25,8 @@ public sealed class Plugin : IDalamudPlugin
             (state.Job == JobId.Gunbreaker ? "\nLast weave: " + state.ZoneTrace + $"\nVisible matches at last Zone prompt: {state.ZoneSlots}" : ""), () => Pi.SavePluginConfig(config),
             async () => (await Pi.CheckForUpdateAsync().ConfigureAwait(false))?.Version,
             () => Pi.OpenPluginInstallerTo(Dalamud.Interface.PluginInstallerOpenKind.UpdateablePlugins, "Hani Rotation"));
-        hotbar = new HotbarPrototype(GameGui, config, state, new HealingOverlay(GameGui, objects, gauges, player, client, buddies, config));
+        hotbar = new HotbarPrototype(GameGui, config, state, new HealingOverlay(GameGui, objects, gauges, player, client, buddies, config),
+            new MitigationOverlay(objects, targets, gauges, client, player, data, config));
         windows.AddWindow(settings);
         commandRegistered = Commands.AddHandler("/hanirotation", new CommandInfo(OnCommand) { HelpMessage = "Open Hani Rotation settings." });
         Pi.UiBuilder.Draw += Draw;

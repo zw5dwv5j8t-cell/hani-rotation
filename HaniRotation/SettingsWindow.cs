@@ -45,6 +45,7 @@ internal sealed class SettingsWindow : Window
         ImGui.TextUnformatted($"Auto-detect · {job()}");
         if (ImGui.CollapsingHeader("Damage")) DrawDamage();
         if (ImGui.CollapsingHeader("Healing")) DrawHealing();
+        if (ImGui.CollapsingHeader("Mitigation")) DrawMitigation();
         if (ImGui.CollapsingHeader("Shared appearance")) DrawAppearance();
         ImGui.Separator();
         updates.Refresh(Environment.TickCount64);
@@ -102,6 +103,35 @@ internal sealed class SettingsWindow : Window
         if (ImGui.ColorEdit4("Move closer", ref melee, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha)) { config.Melee = melee; edits.Changed(); }
         ImGui.Spacing();
         if (ImGui.Button("Reset colors")) { config.Primary = Configuration.DefaultPrimary; config.Secondary = Configuration.DefaultSecondary; config.Melee = Configuration.DefaultMelee; edits.Changed(); }
+    }
+
+    private void DrawMitigation()
+    {
+        config.MitigationEnabled = Toggle("Warn about known raidwide casts", config.MitigationEnabled);
+        if (!config.MitigationEnabled) return;
+        int seconds = config.WarningSeconds;
+        ImGui.SetNextItemWidth(155);
+        if (ImGui.SliderInt("Warning time", ref seconds, 1, 10, "%d s"))
+        { config.WarningSeconds = seconds; edits.Changed(); }
+        config.SkipCovered = Toggle("Skip active mitigation of the same kind", config.SkipCovered);
+        config.PreShield = Toggle("Suggest preemptive shields", config.PreShield);
+        config.ShowIncoming = Toggle("Show attack name and countdown", config.ShowIncoming);
+        config.ExtraGlow = Toggle("Extra glow in the last 2 seconds", config.ExtraGlow);
+        var color = config.MitigationColor;
+        if (ImGui.ColorEdit4("Mitigation highlight", ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha))
+        { config.MitigationColor = color; edits.Changed(); }
+        if (ImGui.Button("Reset mitigation color"))
+        { config.MitigationColor = Configuration.DefaultMitigation; edits.Changed(); }
+        ImGui.SameLine();
+        var pos = ImGui.GetCursorScreenPos() + new Vector2(8);
+        ImGui.Dummy(new Vector2(60));
+        HotbarPrototype.DrawHighlight(ImGui.GetWindowDrawList(), pos, new Vector2(44),
+            config.MitigationColor, config, ImGui.GetTime(), urgent: config.ExtraGlow);
+        bool Toggle(string label, bool value)
+        {
+            if (ImGui.Checkbox(label, ref value)) edits.Changed();
+            return value;
+        }
     }
 
     private void DrawHealing()

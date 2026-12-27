@@ -9,7 +9,7 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace HaniRotation;
 
 // Read-only proof of concept: locate recommended buttons and draw an overlay.
-internal sealed class HotbarPrototype(IGameGui gui, Configuration config, CombatState state, HealingOverlay healing)
+internal sealed class HotbarPrototype(IGameGui gui, Configuration config, CombatState state, HealingOverlay healing, MitigationOverlay mitigation)
 {
     private static readonly string[] Names = ["_ActionBar", "_ActionBar01", "_ActionBar02", "_ActionBar03", "_ActionBar04", "_ActionBar05", "_ActionBar06", "_ActionBar07", "_ActionBar08", "_ActionBar09"];
 
@@ -23,7 +23,9 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         var heal = Healing.Probe(job) != 0 ? healing.ReadAndDraw(job) : default;
         // Keep the damage spell from consuming Eukrasia during a shield prompt.
         if (job == JobId.Sage && heal.Preventive && heal.Action is 24290 or 24284 or 24286) guide = default;
-        if (guide == default && heal.Action == 0) return;
+        var warning = mitigation.Read(state.Job);
+        if (warning.Action is 24290 or 24286) guide = default;
+        if (guide == default && heal.Action == 0 && warning.Action == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
@@ -62,7 +64,12 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     if (actions == null) continue;
                     button = Jobs.DisplayButton(actions->GetAdjustedActionId(action.CommandId));
                 }
-                if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action)) continue;
+                if ((button == 16536 && warning.Action == 37011) || (button == 16559 && warning.Action == 37031))
+                {
+                    var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
+                    if (am != null) button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
+                }
+                if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action && button != warning.Action)) continue;
                 var icon = slots[i].Icon;
                 if (icon == null || !Visible(&icon->AtkResNode)) continue;
                 // The slot container includes padding. Use the actual icon's screen
@@ -71,15 +78,26 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
-                var c = button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
-                DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time);
+                var c = button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
+                DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent);
             }
         }
     }
 
-    internal static void DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time, bool partyRow = false)
+    internal static void DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time, bool partyRow = false, bool urgent = false)
     {
-        float intensity = config.GlowPercent / 100f;
+        float intensity = urgent ? 1f : config.GlowPercent / 100f;
+        if (urgent)
+        {
+            // Fixed halo also works with motion disabled or shared glow at zero.
+            for (int i = 1; i <= 5; i++)
+            {
+                var pad = new Vector2(i);
+                var halo = c;
+                halo.W *= .65f - .11f * i;
+                draw.AddRect(origin - pad, origin + size + pad, ImGui.ColorConvertFloat4ToU32(halo), 6 + i, ImDrawFlags.None, 2);
+            }
+        }
         bool animate = config.Pulse && intensity > 0;
         float brightness = animate ? HighlightBounds.Brightness(time) : 1f;
         for (int layer = 0; layer < HighlightBounds.Layers; layer++)
