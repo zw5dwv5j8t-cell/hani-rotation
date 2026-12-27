@@ -12,6 +12,7 @@ internal static class Program
         CasterChecks.Run();
         RangedChecks.Run();
         MeleeChecks.Run();
+        HealerChecks.Run();
         TankChecks.Run();
         var settings = JsonConvert.DeserializeObject<Configuration>("{\"Pulse\":false}")!;
         if ((settings.SizePercent, settings.BorderPixels, settings.GlowPercent) != (100, 2, 75))

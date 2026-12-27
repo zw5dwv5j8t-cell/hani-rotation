@@ -14,7 +14,7 @@ internal static class TankChecks
         }
         foreach (var (id, probe, name) in new (uint,uint,string)[] {
             (19,9,"Paladin"), (21,31,"Warrior"), (32,3617,"Dark Knight"), (37,16137,"Gunbreaker"),
-            (24,0,"No supported job active"), (19,9,"Paladin") })
+            (36,0,"No supported job active"), (19,9,"Paladin") })
             if (Jobs.Probe((JobId)id) != probe || Jobs.Name((JobId)id) != name)
                 throw new Exception($"Detection {id}");
         foreach (var (id, button) in new (uint,uint)[] {

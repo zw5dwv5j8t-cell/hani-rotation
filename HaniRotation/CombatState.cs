@@ -38,6 +38,36 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
 
             uint combo = am->Combo.Timer > 0 ? Jobs.Button(am->Combo.Action) : 0;
             bool CanWeave(uint id) => weave && Ready(id);
+            if (job is JobId.WhiteMage or JobId.Scholar or JobId.Astrologian or JobId.Sage)
+            {
+                float duration = 0;
+                if (t is Dalamud.Game.ClientState.Objects.Types.IBattleChara healerTarget)
+                    foreach (var effect in healerTarget.StatusList)
+                        if (Healer.IsDot(job, effect.StatusId, effect.SourceId, p.EntityId))
+                            duration = System.Math.Max(duration, effect.RemainingTime);
+
+                var healer = new Healer(level, aoe, duration,
+                    level >= 14 && p.CurrentMp <= 7000 && CanWeave(7562) ? 7562u : 0);
+                if (job == JobId.WhiteMage)
+                    return healer.WhiteMage(gauges.Get<WHMGauge>().BloodLily >= 3, Has(3879),
+                        CanWeave(136), CanWeave(3571));
+                if (job == JobId.Scholar)
+                    return healer.Scholar(Has(3882) && CanWeave(37012), !Has(3882) && CanWeave(7436),
+                        gauges.Get<SCHGauge>().Aetherflow == 0 && CanWeave(166));
+                if (job == JobId.Astrologian)
+                {
+                    if (Has(848) || Has(2283)) return default;
+                    return healer.Astrologian(Has(3893) && CanWeave(37029), !Has(3893) && CanWeave(16552),
+                        am->GetAdjustedActionId(37022) == 7444 && CanWeave(7444));
+                }
+
+                var sage = gauges.Get<SGEGauge>();
+                uint phlegma = am->GetAdjustedActionId(24289);
+                bool close = level >= 26 && (am->GetCurrentCharges(phlegma) > 0 || Remaining(phlegma) == 0) &&
+                    ActionManager.GetActionInRangeOrLoS(phlegma, (GameObject*)p.Address, enemy) == 0;
+                return healer.Sage(sage.Eukrasia, close, sage.Addersting > 0, CanWeave(37033));
+            }
+
             var tank = new Tank(level, aoe, combo);
             if (job == JobId.Paladin)
             {

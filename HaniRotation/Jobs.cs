@@ -1,12 +1,13 @@
 namespace HaniRotation;
 
-internal enum JobId : uint { None, Paladin = 19, Warrior = 21, DarkKnight = 32, Gunbreaker = 37, Viper = 41, Reaper = 39, Samurai = 34, Ninja = 30, Dragoon = 22, Monk = 20, Bard = 23, Machinist = 31, Dancer = 38, BlackMage = 25, Summoner = 27, RedMage = 35, Pictomancer = 42 }
+internal enum JobId : uint { None, WhiteMage = 24, Scholar = 28, Astrologian = 33, Sage = 40, Paladin = 19, Warrior = 21, DarkKnight = 32, Gunbreaker = 37, Viper = 41, Reaper = 39, Samurai = 34, Ninja = 30, Dragoon = 22, Monk = 20, Bard = 23, Machinist = 31, Dancer = 38, BlackMage = 25, Summoner = 27, RedMage = 35, Pictomancer = 42 }
 
 internal static class Jobs
 {
     // A basic hostile action for the target check. Unknown jobs never read a gauge.
     public static uint Probe(JobId job) => job switch
     {
+        JobId.WhiteMage => 119, JobId.Scholar => 17869, JobId.Astrologian => 3596, JobId.Sage => 24283,
         JobId.Paladin => 9, JobId.Warrior => 31, JobId.DarkKnight => 3617, JobId.Gunbreaker => 16137,
         JobId.Monk => 53,
         JobId.Dragoon => 75,
@@ -21,6 +22,8 @@ internal static class Jobs
 
     public static string Name(JobId job) => job switch
     {
+        JobId.WhiteMage => "White Mage", JobId.Scholar => "Scholar",
+        JobId.Astrologian => "Astrologian", JobId.Sage => "Sage",
         JobId.Paladin => "Paladin", JobId.Warrior => "Warrior",
         JobId.DarkKnight => "Dark Knight", JobId.Gunbreaker => "Gunbreaker",
         JobId.Monk => "Monk",
@@ -38,6 +41,11 @@ internal static class Jobs
     // Match upgraded and temporarily transformed actions to their hotbar buttons.
     public static uint Button(uint id) => id switch
     {
+        127 or 3568 or 7431 or 16533 or 25859 => 119, 132 or 16532 => 121, 25860 => 139,
+        3584 or 7435 or 16541 or 25865 => 17869, 17865 or 16540 => 17864, 25866 => 16539,
+        3598 or 7442 or 16555 or 25871 => 3596, 3608 or 16554 => 3599, 25872 => 3615, 7444 => 37022,
+        24306 or 24312 or 24293 or 24308 or 24314 => 24283, 24307 or 24313 => 24289,
+        24315 or 37032 => 24297, 24316 => 24304,
         3539 => 21, 25747 => 29, 36921 or 36922 => 7383,
         36918 or 36919 => 16460, 25748 or 25749 or 25750 => 16459,
         3549 or 16465 => 49, 3550 or 16463 => 51, 7389 or 36924 => 38, 36925 => 25753,

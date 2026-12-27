@@ -1,4 +1,10 @@
-# Hani Rotation 0.5.0.0
+# Hani Rotation 0.6.0.0
+
+Same testing feed, 21 jobs. Healers.cs adds White Mage, Scholar, Astrologian and Sage damage guidance in both modes with player-owned damage effects. Healing and party targeting remain manual. No remote main observed.
+
+Release build clean. All 250 rotation scenarios, detection, aliases, settings and highlight checks passed. Verified API 15 package and DLL. Next check both modes on Windows in game, including synced levels, transformed keys, friendly targets and shared enemies. See ACCEPTANCE.md.
+
+## Hani Rotation 0.5.0.0
 
 Same testing feed. No remote main observed. Tanks.cs adds Paladin, Warrior, Dark Knight and Gunbreaker damage priorities, automatic detection and both modes. All seventeen jobs share settings. Stance, mitigation, enemy control and movement remain manual. Primal Rend is manual. Dark Knight reserves MP for The Blackest Night.
 

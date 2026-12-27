@@ -1,12 +1,19 @@
 # Hani Rotation
 
-Testing build 0.5.0.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight and Gunbreaker. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between main actions. Orange means move closer when ready for melee. You press every button yourself.
+Testing build 0.6.0.0 automatically detects Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage. Other jobs show no guidance. Target a training dummy and follow the green button. Use blue abilities between main actions. Orange means move closer when ready for melee. You press every button yourself.
 
 Open /hanirotation and select Single Target for a boss or AoE (groups) for packs. Your choice saves automatically. On Red Mage, keep Verthunder II, Veraero II, Scatter or Impact, and Moulinet on visible bars when unlocked.
 
 ## What to try
 
-Open /hanirotation to see the detected job. All seventeen jobs share mode and appearance settings. Use visible standard keyboard hotbars with direct actions. The tank, melee and physical ranged rotations follow current combat state and effective level. They do not predict cast completion, plan raid burst windows or check every quest unlock.
+Open /hanirotation to see the detected job. All twenty-one jobs share mode and appearance settings. Use visible standard keyboard hotbars with direct actions. The tank, melee and physical ranged rotations follow current combat state and effective level. They do not predict cast completion, plan raid burst windows or check every quest unlock.
+
+Healer guidance covers damage against enemies. Healing, shields, resurrection and party targeting remain manual. Try each healer against a dummy, then target a party member and check that highlights disappear.
+
+- White Mage — check Aero or Dia, Stone or Glare, Holy in groups and Misery with a full Blood Lily.
+- Scholar — check Bio or Biolysis, Ruin or Broil and Art of War. Aetherflow stacks are reserved for manual use.
+- Astrologian — check Combust, Malefic and Gravity. Play party cards yourself.
+- Sage — check Eukrasia followed by Dosis for a missing damage effect. Check Dyskrasia in groups and Phlegma at close range.
 
 Tank guidance covers damage only. Choose your own stance, pulls, defensive cooldowns, movement and enemy control.
 

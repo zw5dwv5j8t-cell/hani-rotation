@@ -3,20 +3,20 @@
     "Author": "Hani",
     "Name": "Hani Rotation",
     "InternalName": "HaniRotation",
-    "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight and Gunbreaker guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange a melee action out of range.",
+    "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange a melee action out of range.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.5.0.0",
+    "TestingAssemblyVersion": "0.6.0.0",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.5.0.0/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.5.0.0/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.5.0.0/HaniRotation.zip",
-    "LastUpdate": 1798375966,
-    "TestingChangelog": "Adds Paladin, Warrior, Dark Knight and Gunbreaker damage guidance in both modes. Stance, mitigation, positioning and enemy control remain manual. Open /hanirotation to check the detected job."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.0.0/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.0.0/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.6.0.0/HaniRotation.zip",
+    "LastUpdate": 1798376305,
+    "TestingChangelog": "Adds White Mage, Scholar, Astrologian and Sage damage guidance in both modes. Healing, shields, resurrection and party targeting stay manual."
   }
 ]

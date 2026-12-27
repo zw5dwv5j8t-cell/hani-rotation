@@ -1,6 +1,13 @@
-# Seventeen-job testing pass
+# Twenty-one-job testing pass
 
-Update to 0.5.0.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
+Update to 0.6.0.0 through /xlplugins. Open /hanirotation and leave it open as you change jobs out of combat. Check the displayed name each time. Target a dummy, try both modes, then clear the target. An unsupported job should show no highlights. Try a level-synced duty when convenient and report any unavailable suggestion with the job, level, mode and a screenshot.
+
+Healer guidance covers damage against enemies. Healing, shields, resurrection and party targeting remain manual. Try each healer against a dummy, then target a party member and check that highlights disappear.
+
+- White Mage — check Aero or Dia, Stone or Glare, Holy in groups and Misery with a full Blood Lily.
+- Scholar — check Bio or Biolysis, Ruin or Broil and Art of War. Aetherflow stacks are reserved for manual use.
+- Astrologian — check Combust, Malefic and Gravity. Play party cards yourself.
+- Sage — check Eukrasia followed by Dosis for a missing damage effect. Check Dyskrasia in groups and Phlegma at close range.
 
 Tank guidance covers damage only. Choose your own stance, pulls, defensive cooldowns, movement and enemy control.
 
@@ -25,7 +32,7 @@ Tank guidance covers damage only. Choose your own stance, pulls, defensive coold
 
 ## A few minutes as Red Mage
 
-1. Open /xlplugins and install or update Hani Rotation to 0.5.0.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
+1. Open /xlplugins and install or update Hani Rotation to 0.6.0.0. Use your normal keyboard hotbars with your single-target spells, melee combo and Fleche visible.
 2. Stand a few steps away from a training dummy and target it. Press the green button. Watch for the suggestion to change during a cast. Try a different spell and see whether the next suggestion still makes sense.
 3. Blue marks abilities to use between spells. Keep Swiftcast, Fleche, Contre Sixte, Engagement, Acceleration, Embolden and Manafication visible if unlocked. Keep casting green while both mana bars fill.
 4. At level 50 or above, build at least 50 of both colors at a distance. Look for orange on Riposte. Walk close and follow green through the melee combo and any finishers you have unlocked.
