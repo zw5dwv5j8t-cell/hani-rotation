@@ -19,7 +19,10 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         if (!config.Enabled) return;
         var guide = state.Read(config.Aoe);
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
-        var heal = config.HealingEnabled && state.Job == JobId.WhiteMage ? healing.ReadAndDraw() : default;
+        var job = config.HealingEnabled ? state.Job : JobId.None;
+        var heal = Healing.Probe(job) != 0 ? healing.ReadAndDraw(job) : default;
+        // Keep the damage spell from consuming Eukrasia during a shield prompt.
+        if (job == JobId.Sage && heal.Preventive && heal.Action is 24290 or 24284 or 24286) guide = default;
         if (guide == default && heal.Action == 0) return;
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
@@ -68,7 +71,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
-                var c = button == heal.Action ? heal.Color : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
+                var c = button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time);
             }
         }

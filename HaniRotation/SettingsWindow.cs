@@ -39,17 +39,29 @@ internal sealed class SettingsWindow : Window
     private void DrawControls()
     {
         var enabled = config.Enabled;
-        if (ImGui.Checkbox("Show hotbar highlights", ref enabled)) { config.Enabled = enabled; edits.Changed(); }
+        if (ImGui.Checkbox("Show highlights", ref enabled)) { config.Enabled = enabled; edits.Changed(); }
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.TextUnformatted($"Auto-detect · {job()}");
-        if (ImGui.RadioButton("Single Target", !config.Aoe) && config.Aoe) { config.Aoe = false; edits.Changed(); }
-        ImGui.SameLine();
-        if (ImGui.RadioButton("AoE (groups)", config.Aoe) && !config.Aoe) { config.Aoe = true; edits.Changed(); }
-        ImGui.TextDisabled(config.Aoe ? "Use against groups of enemies." : "Use against one enemy or a boss.");
-        ImGui.Spacing();
+        if (ImGui.CollapsingHeader("Damage")) DrawDamage();
+        if (ImGui.CollapsingHeader("Healing")) DrawHealing();
+        if (ImGui.CollapsingHeader("Shared appearance")) DrawAppearance();
         ImGui.Separator();
-        ImGui.TextUnformatted("Highlights");
+        updates.Refresh(Environment.TickCount64);
+        ImGui.TextDisabled($"v{Installed}");
+        ImGui.SameLine();
+        ImGui.TextUnformatted(updates.Status);
+        if (updates.Available)
+        {
+            if (ImGui.Button("Update now")) updateFailed = !openUpdates();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Open Hani Rotation in Dalamud to confirm the update.");
+            if (updateFailed) ImGui.TextUnformatted("Open /xlplugins to update.");
+        }
+        ImGui.Spacing();
+    }
+
+    private void DrawAppearance()
+    {
         ImGui.BeginGroup();
         var size = config.SizePercent;
         var border = config.BorderPixels;
@@ -71,20 +83,14 @@ internal sealed class SettingsWindow : Window
         if (ImGui.Checkbox("Pulse and glimmer", ref pulse)) { config.Pulse = pulse; edits.Changed(); }
         ImGui.SameLine();
         if (ImGui.Button("Reset sliders")) { config.ResetSliders(); edits.Changed(); }
-        ImGui.Separator();
-        updates.Refresh(Environment.TickCount64);
-        ImGui.TextDisabled($"v{Installed}");
+    }
+
+    private void DrawDamage()
+    {
+        if (ImGui.RadioButton("Single Target", !config.Aoe) && config.Aoe) { config.Aoe = false; edits.Changed(); }
         ImGui.SameLine();
-        ImGui.TextUnformatted(updates.Status);
-        if (updates.Available)
-        {
-            if (ImGui.Button("Update now")) updateFailed = !openUpdates();
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Open Hani Rotation in Dalamud to confirm the update.");
-            if (updateFailed) ImGui.TextUnformatted("Open /xlplugins to update.");
-        }
-        ImGui.Spacing();
-        if (ImGui.CollapsingHeader("White Mage healing")) DrawHealing();
-        if (!ImGui.CollapsingHeader("Highlight colors")) return;
+        if (ImGui.RadioButton("AoE (groups)", config.Aoe) && !config.Aoe) { config.Aoe = true; edits.Changed(); }
+        ImGui.TextDisabled(config.Aoe ? "Use against groups of enemies." : "Use against one enemy or a boss.");
         var primary = config.Primary;
         var secondary = config.Secondary;
         var melee = config.Melee;
@@ -100,12 +106,20 @@ internal sealed class SettingsWindow : Window
 
     private void DrawHealing()
     {
+        ImGui.TextDisabled("White Mage, Scholar, Astrologian and Sage");
         var enabled = config.HealingEnabled;
         if (ImGui.Checkbox("Suggest heals", ref enabled)) { config.HealingEnabled = enabled; edits.Changed(); }
         if (!enabled) return;
-        ImGui.TextColored(new Heal(0, 0, false).Color, "Yellow · heal");
-        ImGui.SameLine();
-        ImGui.TextColored(new Heal(0, 0, true).Color, "Red · emergency first");
+        config.HealingColor = Color("Direct heal", config.HealingColor);
+        config.EmergencyColor = Color("Emergency", config.EmergencyColor);
+        config.PreventiveColor = Color("Regeneration and shields", config.PreventiveColor);
+        if (ImGui.Button("Reset healing colors"))
+        {
+            config.HealingColor = Configuration.DefaultHealing;
+            config.EmergencyColor = Configuration.DefaultEmergency;
+            config.PreventiveColor = Configuration.DefaultPreventive;
+            edits.Changed();
+        }
         var rows = config.PartyHighlights;
         if (ImGui.Checkbox("Highlight party names and HP", ref rows)) { config.PartyHighlights = rows; edits.Changed(); }
         config.TankHp = Slider("Tank HP", config.TankHp);
@@ -118,10 +132,32 @@ internal sealed class SettingsWindow : Window
             config.GroupHp = Slider("AoE HP", config.GroupHp);
             config.GroupMinimum = Slider("Minimum nearby", config.GroupMinimum, true);
         }
+        ImGui.Separator();
+        var regen = config.Regeneration;
+        var shields = config.Shields;
+        if (ImGui.Checkbox("Suggest regeneration", ref regen)) { config.Regeneration = regen; edits.Changed(); }
+        if (regen) config.RegenHp = Slider("Regen HP", config.RegenHp);
+        if (ImGui.Checkbox("Suggest shields", ref shields)) { config.Shields = shields; edits.Changed(); }
+        if (shields) config.ShieldHp = Slider("Shield HP", config.ShieldHp);
+        if (regen || shields)
+        {
+            ImGui.TextDisabled("Applies to tanks and groups at the AoE minimum.");
+            int seconds = config.RefreshSeconds;
+            ImGui.SetNextItemWidth(155);
+            if (ImGui.SliderInt("Refresh remaining", ref seconds, 0, 10, "%d s"))
+            { config.RefreshSeconds = seconds; edits.Changed(); }
+        }
         if (ImGui.Button("Reset healing thresholds"))
         {
+            (config.RegenHp, config.ShieldHp, config.RefreshSeconds) = (90, 85, 3);
             (config.TankHp, config.PartyHp, config.EmergencyHp, config.GroupHp, config.GroupMinimum) = (70, 60, 30, 70, 3);
             edits.Changed();
+        }
+
+        Vector4 Color(string label, Vector4 value)
+        {
+            if (ImGui.ColorEdit4(label, ref value, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha)) edits.Changed();
+            return value;
         }
 
         int Slider(string label, int value, bool count = false)

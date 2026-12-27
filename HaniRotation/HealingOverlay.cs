@@ -12,9 +12,9 @@ using GameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 namespace HaniRotation;
 
 internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGauges gauges,
-    IPlayerState player, IClientState client, Configuration config)
+    IPlayerState player, IClientState client, IBuddyList buddies, Configuration config)
 {
-    public unsafe Heal ReadAndDraw()
+    public unsafe Heal ReadAndDraw(JobId job)
     {
         var me = objects.LocalPlayer;
         if (client.IsPvP || me == null || me.IsDead || me.Address == 0) return default;
@@ -25,6 +25,7 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
         if (data == null) return default;
 
         Span<Patient> members = stackalloc Patient[15];
+        var fairy = job == JobId.Scholar ? buddies.PetBuddy?.GameObject : null;
         int count = 0;
         for (int i = 0; i < members.Length; i++)
         {
@@ -36,13 +37,29 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
                 actor.IsDead || !actor.IsTargetable || actor.MaxHp == 0 || actor.CurrentHp >= actor.MaxHp) continue;
             float distance = Vector3.Distance(me.Position, actor.Position);
             if (distance > 30 || (id != me.EntityId && ActionManager.GetActionInRangeOrLoS(
-                120, (GameObject*)me.Address, (GameObject*)actor.Address) != 0)) continue;
+                Healing.Probe(job), (GameObject*)me.Address, (GameObject*)actor.Address) != 0)) continue;
             bool tank = actor.ClassJob.RowId is 1 or 3 or 19 or 21 or 32 or 37;
-            members[count++] = new(id, i, 100f * actor.CurrentHp / actor.MaxHp, tank, distance);
+            bool regen = false, shield = false, knownShield = false;
+            foreach (var effect in actor.StatusList)
+            {
+                bool active = effect.RemainingTime > config.RefreshSeconds;
+                if (Healing.IsRegen(effect.StatusId)) regen |= active;
+                if (Healing.IsShield(effect.StatusId)) { knownShield = true; shield |= active; }
+            }
+            shield |= !knownShield && actor.ShieldPercentage > 0;
+            members[count++] = new(id, i, 100f * actor.CurrentHp / actor.MaxHp, tank, distance,
+                regen, shield, fairy == null ? float.PositiveInfinity : Vector3.Distance(fairy.Position, actor.Position));
         }
         if (count == 0) return default;
-        var heal = Healing.Choose(members[..count], config, me.EntityId, player.EffectiveLevel,
-            gauges.Get<WHMGauge>().Lily > 0, Ready);
+        bool resource = job switch
+        {
+            JobId.WhiteMage => gauges.Get<WHMGauge>().Lily > 0,
+            JobId.Scholar => gauges.Get<SCHGauge>().Aetherflow > 0,
+            JobId.Sage => gauges.Get<SGEGauge>().Addersgall > 0,
+            _ => false
+        };
+        var heal = Healing.Choose(members[..count], config, me.EntityId, job, player.EffectiveLevel, resource, Ready,
+            job == JobId.Sage && gauges.Get<SGEGauge>().Eukrasia);
         if (!config.PartyHighlights || heal.Rows == 0 || !list->AtkUnitBase.IsVisible) return heal;
         for (int i = 0; i < members.Length; i++)
         {
@@ -75,12 +92,12 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
                 node->Width * node->Transform.M11, text.ScreenX,
                 text.ScreenX + width * text.Transform.M11, pitch);
             HotbarPrototype.DrawHighlight(ImGui.GetForegroundDrawList(), bounds.Min, bounds.Max - bounds.Min,
-                heal.Color, config, ImGui.GetTime(), partyRow: true);
+                heal.Color(config), config, ImGui.GetTime(), partyRow: true);
         }
         return heal;
 
         bool Ready(uint action, uint target) =>
             am->GetActionStatus(ActionType.Action, am->GetAdjustedActionId(action), target,
-                action is 140 or 3570, false) == 0;
+                Healing.IsAbility(action), false) == 0;
     }
 }

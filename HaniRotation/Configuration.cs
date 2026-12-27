@@ -16,6 +16,18 @@ public sealed class Configuration : IPluginConfiguration
     public int GlowPercent { get => glowPercent; set => glowPercent = Math.Clamp(value, 0, 100); }
     public void ResetSliders() => (SizePercent, BorderPixels, GlowPercent) = (100, 2, 75);
     public bool Aoe { get; set; }
+    public bool Regeneration { get; set; } = true;
+    public bool Shields { get; set; } = true;
+    private int regenHp = 90, shieldHp = 85, refresh = 3;
+    public int RegenHp { get => regenHp; set => regenHp = Math.Clamp(value, 1, 100); }
+    public int ShieldHp { get => shieldHp; set => shieldHp = Math.Clamp(value, 1, 100); }
+    public int RefreshSeconds { get => refresh; set => refresh = Math.Clamp(value, 0, 10); }
+    public static Vector4 DefaultHealing => new(1, .87f, .08f, 1);
+    public static Vector4 DefaultEmergency => new(1, .14f, .18f, 1);
+    public static Vector4 DefaultPreventive => new(.05f, .95f, 1, 1);
+    public Vector4 HealingColor { get; set; } = DefaultHealing;
+    public Vector4 EmergencyColor { get; set; } = DefaultEmergency;
+    public Vector4 PreventiveColor { get; set; } = DefaultPreventive;
     public bool HealingEnabled { get; set; }
     public bool PartyHighlights { get; set; } = true;
     public bool GroupHealing { get; set; } = true;

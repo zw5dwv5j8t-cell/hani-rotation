@@ -25,7 +25,7 @@ public sealed class Plugin : IDalamudPlugin
             (state.Job == JobId.Gunbreaker ? "\nLast weave: " + state.ZoneTrace + $"\nVisible matches at last Zone prompt: {state.ZoneSlots}" : ""), () => Pi.SavePluginConfig(config),
             async () => (await Pi.CheckForUpdateAsync().ConfigureAwait(false))?.Version,
             () => Pi.OpenPluginInstallerTo(Dalamud.Interface.PluginInstallerOpenKind.UpdateablePlugins, "Hani Rotation"));
-        hotbar = new HotbarPrototype(GameGui, config, state, new HealingOverlay(GameGui, objects, gauges, player, client, config));
+        hotbar = new HotbarPrototype(GameGui, config, state, new HealingOverlay(GameGui, objects, gauges, player, client, buddies, config));
         windows.AddWindow(settings);
         commandRegistered = Commands.AddHandler("/hanirotation", new CommandInfo(OnCommand) { HelpMessage = "Open Hani Rotation settings." });
         Pi.UiBuilder.Draw += Draw;
