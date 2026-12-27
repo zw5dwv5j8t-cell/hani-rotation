@@ -7,6 +7,22 @@ internal readonly record struct Patient(uint Id, int Row, float Hp, bool Tank, f
     bool Regen = false, bool Shield = false, float FairyDistance = float.PositiveInfinity);
 internal readonly record struct Heal(uint Action, int Rows, bool Emergency, bool Preventive = false)
 {
+    public bool ReservesEukrasia(uint adjusted) =>
+        (Preventive && Action is 24290 or 24284 or 24286) ||
+        (Action == 24284 && adjusted == 24291) ||
+        (Action == 24286 && adjusted is 24292 or 37034);
+
+    public static uint ResolveWarning(uint button, bool emergencyShield) =>
+        emergencyShield && button is 24290 or 24286 ? 0 : button;
+
+    public (Heal Heal, Guidance Damage) ResolveShield(bool reserved, uint warning, Guidance damage)
+    {
+        if (!reserved && warning is not (24290 or 24286)) return (this, damage);
+        // Group mitigation outranks a non-emergency single shield. Keep compatible weaves.
+        var pick = reserved && warning == 24286 && Action != 24286 ? default : this;
+        return (pick, new Guidance(0, damage.Secondary, 0));
+    }
+
     public Vector4 Color(Configuration c) => Emergency ? c.EmergencyColor :
         Preventive ? c.PreventiveColor : c.HealingColor;
 }

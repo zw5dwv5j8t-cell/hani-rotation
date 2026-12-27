@@ -46,6 +46,50 @@ internal static class Jobs
         _ => Button(adjusted)
     };
 
+    // A distant primary moves to Approach. A separate orange cue can also coexist with a main.
+    public static bool NeedsAdjustment(uint button, Guidance guide) =>
+        Replacement(button, guide) ||
+        (guide.Approach != 0 && Replacement(button, guide with { Primary = guide.Approach }));
+
+    private static bool Replacement(uint button, Guidance guide) =>
+        button is 7383 or 7520 or 7521 || IsFollowUp(button, guide) ||
+            (guide.Primary == 37009 && button == 136) || (guide.Secondary == 37012 && button == 7436) ||
+            (guide.Secondary == 37029 && button == 16552) ||
+            (guide.Primary == 3538 && button == 20) || (guide.Primary == 16153 && button == 16138) ||
+            (guide.Primary == 36932 && button == 16472) || (guide.Primary == 36937 && button == 16164) ||
+            (guide.Primary == 36952 && button is 3554 or 3556) ||
+            (guide.Primary is >= 34627 and <= 34630 && button is 34606 or 34607 or 34614 or 34615 or 34621 or 34622 or 34624 or 34625) ||
+            (guide.Secondary == 7399 && button == 92) || (guide.Secondary == 7400 && button == 3555) ||
+            (guide.Primary == 25774 && button == 16493) || (guide.Secondary == 36969 && button == 24394) ||
+            (guide.Primary is >= 15999 and <= 16002 && button is >= 15989 and <= 15996) ||
+            (button == 107 && guide.Primary == 36976) || (button == 25785 && guide.Primary == 36977) ||
+            (button == 3559 && guide.Secondary == 7404) || (button == 7414 && guide.Primary == 36982) ||
+            (button == 16011 && guide.Primary == 25792) || (button == 15997 && guide.Primary == 36983) ||
+            (button == 34662 && guide.Primary == 34663) || (button == 25801 && guide.Secondary == 36991) ||
+            (button == 142 && guide.Primary == 141);
+
+    public static bool RedMagePair(uint requested, uint button) => requested switch
+    {
+        7505 or 16524 => button is 7505 or 16524,
+        7507 or 16525 => button is 7507 or 16525,
+        7503 or 7509 => button is 7503 or 7509,
+        _ => false
+    };
+
+    // Only the actual finisher is interchangeable, never the ordinary ST and AoE spells.
+    public static uint RedMageDisplay(uint requested, uint expected, uint button, uint adjusted)
+    {
+        if (!RedMagePair(requested, button)) return button;
+        bool finisher = expected switch
+        {
+            7525 => requested is 7505 or 16524,
+            7526 => requested is 7507 or 16525,
+            16530 or 25858 => requested is 7503 or 7509,
+            _ => false
+        };
+        return finisher ? (adjusted == expected ? requested : 0) : button;
+    }
+
     public static bool IsFollowUp(uint parent, Guidance guide) => parent switch
     {
         25766 => guide.Primary == 36949,

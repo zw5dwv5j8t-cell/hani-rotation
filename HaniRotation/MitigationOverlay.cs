@@ -18,7 +18,7 @@ internal sealed class MitigationOverlay(IObjectTable objects, ITargetManager tar
     private float lastLeft;
     private bool spent;
 
-    public unsafe (uint Action, bool Urgent) Read(JobId job)
+    public unsafe (uint Action, bool Urgent) Read(JobId job, bool emergencyShield)
     {
         if (!config.MitigationEnabled || job == JobId.None || client.IsPvP ||
             objects.LocalPlayer is not { IsDead: false } me || (me.StatusFlags & StatusFlags.InCombat) == 0)
@@ -84,6 +84,8 @@ internal sealed class MitigationOverlay(IObjectTable objects, ITargetManager tar
         bool primed = job == JobId.Sage && gauges.Get<SGEGauge>().Eukrasia;
         uint button = spent ? 0 : Mitigation.Pick(job, left, config, Ready, id => Has(boss, id, left),
             id => Has(me, id, id is 3881 or 3895 or 1892 ? 0 : left), primed);
+        // Keep the incoming cast warning, but don't suggest a second use of Eukrasia.
+        button = Heal.ResolveWarning(button, emergencyShield);
         if (button != 0) lastButton = button;
         bool retarget = button is 7549 or 7560 && targets.Target?.EntityId != boss.EntityId;
         if (config.ShowIncoming)

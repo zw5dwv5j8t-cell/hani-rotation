@@ -17,6 +17,8 @@ internal readonly record struct Melee(int Level, bool Aoe, uint Combo)
     public uint DiveFollowUp(bool flight, bool starcross) =>
         Level >= 92 && flight ? 36953u : Level >= 100 && starcross ? 36956u : 0;
 
+    public const uint PowerSurge = 2720;
+
     public Guidance Dragoon(float power, float dot, uint ability)
     {
         uint action = Aoe && Level >= 40 ? Combo switch

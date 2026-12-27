@@ -13,6 +13,55 @@ internal static class AuditChecks
             count++;
         }
 
+        foreach (var (parent, child) in new (uint,uint)[] {
+            (34606,34627), (34607,34628), (34614,34629), (34615,34630),
+            (3554,36952), (3556,36952), (16138,16153), (16164,36937), (25766,36949), (136,37009) })
+        {
+            var pick = new Guidance(child, 0, 0);
+            var far = pick.Filter(Distant, Blocked, Blocked);
+            Require(Jobs.NeedsAdjustment(parent, pick) && Jobs.DisplayButton(child) == pick.Primary, $"main {child}");
+            Require(Jobs.NeedsAdjustment(parent, far) && Jobs.DisplayButton(child) == far.Approach &&
+                Jobs.DisplayButton(parent) != far.Approach, $"approach {child}");
+        }
+        Require(Jobs.NeedsAdjustment(34606, new(75, 0, 34627)) && Jobs.DisplayButton(34628) != 34627, "separate approach and wrong child");
+        Require(Jobs.NeedsAdjustment(16164, new(0, 0, 36937)) && Jobs.DisplayButton(36939) == 36937, "Reign continuation");
+        foreach (var (st, area, finish) in new (uint,uint,uint)[] {
+            (7505,16524,7525), (7507,16525,7526), (7503,7509,16530), (7503,7509,25858) })
+        {
+            foreach (var (want, other) in new[] { (st,area), (area,st) })
+            {
+                Require(Jobs.RedMageDisplay(want, finish, other, finish) == want, $"alternate {finish}");
+                Require(Jobs.RedMageDisplay(want, finish, Jobs.Button(finish), finish) == want, $"direct {finish}");
+                Require(Jobs.RedMageDisplay(want, want, other, other) != want, "ordinary spells stay distinct");
+                Require(Jobs.RedMageDisplay(want, finish, other, other) == 0, "inactive replacement");
+            }
+        }
+        Require(Jobs.RedMageDisplay(7503, 16530, 7509, 25858) == 0, "wrong follow-up");
+        Require(Jobs.RedMageDisplay(7505, 7525, 16525, 7526) != 7505, "wrong color");
+
+        var dragoon = new Melee(100, false, 75);
+        Require(Melee.PowerSurge == 2720 && dragoon.Dragoon(10,9,0).Primary == 87 &&
+            dragoon.Dragoon(11,9,0).Primary == 78 && dragoon.Dragoon(11,8,0).Primary == 87, "Power Surge and DoT thresholds");
+        Require(new Melee(18,false,75).Dragoon(11,0,0).Primary == 78 &&
+            new Melee(50,false,75).Dragoon(11,0,0).Primary == 87, "synced DoT");
+
+        var emergency = Healing.Choose(new Patient[] {new(2,1,9,true,3)}, new Configuration(),
+            1, JobId.Sage, 100, false, (action, _) => action == 24284, true);
+        Require(emergency.Emergency && emergency.ReservesEukrasia(24291) && !emergency.ReservesEukrasia(24284), "primed emergency");
+        foreach (bool group in new[] { false, true })
+        {
+            var damage = new Healer(100, group, 0).Sage(true,false,false,true);
+            var warning = Heal.ResolveWarning(24286, emergency.Emergency && emergency.ReservesEukrasia(24291));
+            var result = emergency.ResolveShield(true, warning, damage);
+            Require(warning == 0 && result.Heal == emergency && result.Damage == new Guidance(0,37033,0), "emergency wins, keep Psyche");
+            Require(emergency.ResolveShield(false,0,damage).Damage == damage, "ordinary heal");
+            Require(default(Heal).ResolveShield(false,24290,damage).Damage.Primary == 0, "mitigation prep");
+            Require(new Heal(24284,2,false,true).ResolveShield(true,24286,damage).Heal == default, "group before preventive");
+        }
+        Require(Heal.ResolveWarning(24298,true) == 24298, "compatible mitigation");
+        foreach (uint adjusted in new uint[] {24292,37034})
+            Require(new Heal(24286,7,false).ReservesEukrasia(adjusted), "primed party heal");
+
         foreach (uint spell in new uint[] { 34653, 34654, 34655, 34659, 34660, 34661, 34663, 34688 })
             Require(Pictomancer.IsTimedSpell(spell), $"Pictomancer timed spell {spell}");
         foreach (uint other in new uint[] { 34650, 34656, 34662, 34664, 34683, 34689, 35347, 3573 })

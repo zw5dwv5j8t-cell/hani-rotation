@@ -14,7 +14,7 @@ namespace HaniRotation;
 internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGauges gauges,
     IPlayerState player, IClientState client, IBuddyList buddies, Configuration config)
 {
-    public unsafe Heal ReadAndDraw(JobId job)
+    public unsafe Heal Read(JobId job)
     {
         var me = objects.LocalPlayer;
         if (client.IsPvP || me == null || me.IsDead || me.Address == 0) return default;
@@ -24,7 +24,7 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
         var data = PartyListNumberArray.Instance();
         if (data == null) return default;
 
-        Span<Patient> members = stackalloc Patient[15];
+        Span<Patient> members = stackalloc Patient[PartySlots];
         var fairy = job == JobId.Scholar ? buddies.PetBuddy?.GameObject : null;
         int count = 0;
         for (int i = 0; i < members.Length; i++)
@@ -60,8 +60,21 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
         };
         var heal = Healing.Choose(members[..count], config, me.EntityId, job, player.EffectiveLevel, resource, Ready,
             job == JobId.Sage && gauges.Get<SGEGauge>().Eukrasia);
-        if (!config.PartyHighlights || heal.Rows == 0 || !list->AtkUnitBase.IsVisible) return heal;
-        for (int i = 0; i < members.Length; i++)
+        return heal;
+
+        bool Ready(uint action, uint target) =>
+            am->GetActionStatus(ActionType.Action, am->GetAdjustedActionId(action), target,
+                Healing.IsAbility(action), false) == 0;
+    }
+
+    private const int PartySlots = 15;
+
+    public unsafe void Draw(Heal heal)
+    {
+        if (!config.PartyHighlights || heal.Rows == 0) return;
+        var list = (AddonPartyList*)gui.GetAddonByName("_PartyList", 1).Address;
+        if (list == null || !list->AtkUnitBase.IsVisible) return;
+        for (int i = 0; i < PartySlots; i++)
         {
             if ((heal.Rows & (1 << i)) == 0) continue;
             if (i < 8 ? i >= list->MemberCount : i - 8 >= list->TrustCount) continue;
@@ -77,7 +90,7 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
             name->GetTextDrawSize(&width, &height);
             // Measure actual screen spacing across both player and companion rows.
             float pitch = float.PositiveInfinity;
-            for (int j = 0; j < members.Length; j++)
+            for (int j = 0; j < PartySlots; j++)
             {
                 if (j == i || (j < 8 ? j >= list->MemberCount : j - 8 >= list->TrustCount)) continue;
                 var other = j < 8 ? list->PartyMembers[j].HPGaugeComponent : list->TrustMembers[j - 8].HPGaugeComponent;
@@ -94,10 +107,5 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
             HotbarPrototype.DrawHighlight(ImGui.GetForegroundDrawList(), bounds.Min, bounds.Max - bounds.Min,
                 heal.Color(config), config, ImGui.GetTime(), partyRow: true);
         }
-        return heal;
-
-        bool Ready(uint action, uint target) =>
-            am->GetActionStatus(ActionType.Action, am->GetAdjustedActionId(action), target,
-                Healing.IsAbility(action), false) == 0;
     }
 }

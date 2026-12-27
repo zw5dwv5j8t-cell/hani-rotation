@@ -302,7 +302,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
                         Has(1243) && CanWeave(7399) ? 7399u : Has(3844) && CanWeave(7400) ? 7400u :
                         CanWeave(85) ? 85u : CanWeave(3557) ? 3557u : CanWeave(3555) ? 3555u :
                         CanWeave(25773) ? 25773u : CanWeave(92) ? 92u : 0;
-                    return melee.Dragoon(Buff(120), OwnEffect(118, 2719), skill);
+                    return melee.Dragoon(Buff(Melee.PowerSurge), OwnEffect(118, 2719), skill);
                 }
                 if (job == JobId.Ninja)
                 {

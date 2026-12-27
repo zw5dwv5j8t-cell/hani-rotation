@@ -36,11 +36,14 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         bool hadDamage = guide != default;
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
         var job = config.HealingEnabled ? state.Job : JobId.None;
-        var heal = Healing.Probe(job) != 0 ? healing.ReadAndDraw(job) : default;
-        // Keep the damage spell from consuming Eukrasia during a shield prompt.
-        if (job == JobId.Sage && heal.Preventive && heal.Action is 24290 or 24284 or 24286) guide = default;
-        var warning = mitigation.Read(state.Job);
-        if (warning.Action is 24290 or 24286) guide = default;
+        var heal = Healing.Probe(job) != 0 ? healing.Read(job) : default;
+        var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
+        uint adjustedHeal = job == JobId.Sage && am != null && heal.Action is 24284 or 24286
+            ? am->GetAdjustedActionId(heal.Action) : 0;
+        bool shield = heal.ReservesEukrasia(adjustedHeal);
+        var warning = mitigation.Read(state.Job, shield && heal.Emergency);
+        (heal, guide) = heal.ResolveShield(shield, warning.Action, guide);
+        if (heal.Rows != 0) healing.Draw(heal);
         if (config.DamageDiagnostics)
         {
             state.Diagnostic = guide != default ? "Waiting for hotbar" :
@@ -56,6 +59,9 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
         if (bars == null) { Observe(default, 0, true); return; }
+        uint rdmRequest = guide.Primary != 0 ? guide.Primary : guide.Approach;
+        uint rdmExpected = am != null && state.Job == JobId.RedMage && Jobs.RedMagePair(rdmRequest, rdmRequest)
+            ? am->GetAdjustedActionId(rdmRequest) : 0;
         var time = ImGui.GetTime();
         int matches = 0;
         uint visible = 0;
@@ -72,29 +78,15 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 ref var action = ref hotbar.Slots[i];
                 if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
                 var button = Jobs.Button(action.CommandId);
-                // Optional action replacement can put the follow-up on the original key.
-                if (button is 7383 or 7520 or 7521 || Jobs.IsFollowUp(button, guide) || (guide.Primary == 37009 && button == 136) || (guide.Secondary == 37012 && button == 7436) ||
-                    (guide.Secondary == 37029 && button == 16552) ||
-                    (guide.Primary == 3538 && button == 20) || (guide.Primary == 16153 && button == 16138) ||
-                    (guide.Primary == 36932 && button == 16472) || (guide.Primary == 36937 && button == 16164) ||
-                    (guide.Primary == 36952 && button is 3554 or 3556) ||
-                    (guide.Primary is >= 34627 and <= 34630 && button is 34606 or 34607 or 34614 or 34615 or 34621 or 34622 or 34624 or 34625) ||
-                    (guide.Secondary == 7399 && button == 92) || (guide.Secondary == 7400 && button == 3555) ||
-                    (guide.Primary == 25774 && button == 16493) || (guide.Secondary == 36969 && button == 24394) ||
-                    (guide.Primary is >= 15999 and <= 16002 && button is >= 15989 and <= 15996) ||
-                    (button == 107 && guide.Primary == 36976) || (button == 25785 && guide.Primary == 36977) ||
-                    (button == 3559 && guide.Secondary == 7404) || (button == 7414 && guide.Primary == 36982) ||
-                    (button == 16011 && guide.Primary == 25792) || (button == 15997 && guide.Primary == 36983) ||
-                    (button == 34662 && guide.Primary == 34663) || (button == 25801 && guide.Secondary == 36991) ||
-                    (button == 142 && guide.Primary == 141))
+                if (Jobs.NeedsAdjustment(button, guide))
                 {
-                    var actions = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
-                    if (actions == null) continue;
-                    button = Jobs.DisplayButton(actions->GetAdjustedActionId(action.CommandId));
+                    if (am == null) continue;
+                    button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
                 }
+                else if (rdmExpected != 0 && Jobs.RedMagePair(rdmRequest, button))
+                    button = Jobs.RedMageDisplay(rdmRequest, rdmExpected, button, am->GetAdjustedActionId(action.CommandId));
                 if ((button == 16536 && warning.Action == 37011) || (button == 16559 && warning.Action == 37031))
                 {
-                    var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
                     if (am != null) button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
                 }
                 if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action && button != warning.Action)) continue;
