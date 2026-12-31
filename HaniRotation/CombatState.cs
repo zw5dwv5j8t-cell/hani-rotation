@@ -18,6 +18,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         ? System.Math.Max(0, am->GetRecastTime(ActionType.Action, id) - am->GetRecastTimeElapsed(ActionType.Action, id)) : 0;
 
     public string LastSupport { get; set; } = "";
+    public string LastRangeMismatch { get; private set; } = "";
     public string LastGap { get; set; } = "";
     public string Diagnostic { get; set; } = "";
     public string Pause { get; private set; } = "";
@@ -77,6 +78,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
     public unsafe Guidance Read(bool aoe, bool trace, bool showDetails)
     {
         diagnostics = showDetails;
+        if (!diagnostics) LastRangeMismatch = "";
         Resources = "";
         OpeningJolt = FirstCheck = Main = Weave = Range = default;
         zoneAdjusted = 0;
@@ -123,11 +125,10 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
             float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
             long? rangeResult = reach == 0 ? null :
                 ActionManager.GetActionInRangeOrLoS(id, (GameObject*)p.Address, (GameObject*)t.Address);
-            bool blocked = rangeResult is not null and not 0;
-            var result = Guidance.Check(id, status, distance, reach, blocked);
+            var result = Guidance.Check(id, status, distance, reach, rangeResult);
             if (ability && button == 16144)
                 ZoneTrace = $"Zone {id} (adjusted {zoneAdjusted}) · status {status} · {result}";
-            return new(button, id, result, status, ms, group, recast && !preview, ability, preview, rangeResult, initialStatus);
+            return new(button, id, result, status, ms, group, recast && !preview, ability, preview, rangeResult, initialStatus, distance, reach);
         }
 
         FirstCheck = Main = Check(guide.Primary, false);
@@ -149,6 +150,8 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
             guide = guide with { Primary = viperCombo };
             Main = Check(viperCombo, false);
         }
+        if (diagnostics && Main.RangeMismatch)
+            LastRangeMismatch = $"{Jobs.Name(Job)} · Lv{player.EffectiveLevel} {(aoe ? "AoE" : "ST")} · {Main}";
         Attempt = guide;
         Weave = Check(guide.Secondary, true);
         Range = Check(guide.Approach, false);

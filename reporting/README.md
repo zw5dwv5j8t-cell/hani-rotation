@@ -9,6 +9,11 @@ Each reason, channel and requested/adjusted action must stay missing through an 
 A change starts a fresh segment. A draw interruption over one second closes at the last observation.
 Detailed decision checks, combo state, support visibility and mixed incident
 summaries stay local under Damage → Show damage diagnostics. Only damage gaps are sent.
+PvE damage diagnostics show the hitbox-adjusted distance and action reach in yalms.
+When the game returns 565 despite an in-range estimate, the last main-action mismatch
+stays visible locally while diagnostics are enabled. A usable action gets an orange
+cue in this case. Code 562 means blocked line of sight. Neither the local history
+nor the new decimal measurements are added to uploads.
 Changing enemies resets the timer. Target IDs stay in memory and are never uploaded.
 The last incident and up to 50 pending samples live in memory only. Disabling reporting
 clears this queue. Unloading the plugin loses unsent samples. Uploads start outside combat,

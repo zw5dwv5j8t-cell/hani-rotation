@@ -10,10 +10,17 @@ internal readonly record struct Guidance(uint Primary, uint Secondary, uint Appr
 
     public static bool CheckRecast(bool ability, int group) => ability || group != 57;
 
-    public static Availability Check(uint id, uint status, float distance, float reach, bool blocked)
+    internal const long OutOfRange = 565, NoLineOfSight = 562;
+    internal static float EffectiveReach(float reach) => reach < 0 ? 3 : reach;
+
+    public static Availability Check(uint id, uint status, float distance, float reach, long? rangeResult)
     {
-        if (blocked && distance > (reach < 0 ? 3 : reach)) return Availability.Distant;
-        if (status != 0 || blocked) return Availability.Blocked;
+        // The native range result can disagree with our hitbox estimate.
+        // Never turn a separate action restriction or obstructed sightline into a usable cue.
+        if (status != 0 || rangeResult == NoLineOfSight) return Availability.Blocked;
+        if (rangeResult == OutOfRange) return Availability.Distant;
+        if (rangeResult is not null and not 0)
+            return rangeResult == 566 && distance > EffectiveReach(reach) ? Availability.Distant : Availability.Blocked;
         int radius = Jobs.Radius(id);
         return radius > 0 && distance > radius ? Availability.Distant : Availability.Ready;
     }

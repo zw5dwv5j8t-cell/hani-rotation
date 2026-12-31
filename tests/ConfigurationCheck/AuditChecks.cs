@@ -105,16 +105,40 @@ internal static class AuditChecks
         }
 
         var holy = new Healer(100, true, 0).WhiteMage(false, false, false, false);
-        Require(holy.Filter(Guidance.Check(25860, 0, 20, 0, false), Blocked, Blocked)
+        Require(holy.Filter(Guidance.Check(25860, 0, 20, 0, null), Blocked, Blocked)
             == new Guidance(0, 0, 139), "Holy III outside radius");
-        Require(Guidance.Check(25860, 0, 8, 0, false) == Ready, "Holy edge");
-        Require(Guidance.Check(25866, 0, 6, 0, false) == Distant, "Art of War II");
-        Require(Guidance.Check(37032, 0, 6, 0, false) == Distant, "Eukrasian Dyskrasia");
-        Require(Guidance.Check(7520, 0, 30, 0, false) == Ready, "self buff");
-        Require(Guidance.Check(121, 1, 2, 25, false) == Blocked, "cost failure");
-        Require(Guidance.Check(3577, 1, 2, 25, false) == Blocked, "locked action");
-        Require(Guidance.Check(9, 0, 10, 3, true) == Distant, "melee range");
-        Require(Guidance.Check(9, 0, 2, 3, true) == Blocked, "line of sight");
+        Require(Guidance.Check(25860, 0, 8, 0, null) == Ready, "Holy edge");
+        Require(Guidance.Check(25866, 0, 6, 0, null) == Distant, "Art of War II");
+        Require(Guidance.Check(37032, 0, 6, 0, null) == Distant, "Eukrasian Dyskrasia");
+        Require(Guidance.Check(7520, 0, 30, 0, null) == Ready, "self buff");
+        Require(Guidance.Check(121, 1, 2, 25, null) == Blocked, "cost failure");
+        Require(Guidance.Check(3577, 1, 2, 25, null) == Blocked, "locked action");
+        foreach (var (spell, distance) in new (uint,float)[] { (7507,2), (7511,0) })
+        {
+            var result = Guidance.Check(spell,0,distance,25,565);
+            var main = new ActionCheck(spell,spell,result,RangeResult:565,Distance:distance,Reach:25);
+            var attempt = new Guidance(spell,0,0);
+            var guide = attempt.Filter(result,Blocked,Blocked);
+            Require(guide == new Guidance(0,0,spell), "565 gives orange even at short estimated distance");
+            Require(new Frame(attempt,guide,main,default,default,false).Missing(Cue.Approach) == default,
+                "drawn orange cue is not a gap");
+            Require(main.RangeMismatch && main.ToString().Contains("565 out of range") &&
+                !(main with { Distance=26 }).RangeMismatch, "local range evidence");
+        }
+        foreach (var job in Enum.GetValues<JobId>())
+        {
+            if (job == JobId.None) continue;
+            uint id = Jobs.Probe(job);
+            Require(id != 0 && Guidance.Check(id,0,1,25,565) == Distant &&
+                Guidance.Check(id,579,1,25,565) == Blocked &&
+                Guidance.Check(id,0,30,25,562) == Blocked &&
+                Guidance.Check(id,0,30,25,563) == Blocked &&
+                Guidance.Check(id,0,30,25,566) == Distant &&
+                Guidance.Check(id,0,1,25,566) == Blocked &&
+                Guidance.Check(id,0,1,25,0) == Ready, $"range guards {job}");
+        }
+        Require(Guidance.Check(9, 0, 10, 3, 565) == Distant, "melee range");
+        Require(Guidance.Check(9, 0, 2, 3, 562) == Blocked, "line of sight");
         Require(new Guidance(9, 20, 0).Filter(Blocked, Ready, Blocked) == new Guidance(0, 20, 0), "blue only");
         Require(!Guidance.CheckRecast(false, 57) && Guidance.CheckRecast(false, 4)
             && Guidance.CheckRecast(true, 57), "GCD preview versus independent cooldown");

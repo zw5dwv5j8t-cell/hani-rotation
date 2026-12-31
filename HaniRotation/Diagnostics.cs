@@ -7,12 +7,25 @@ internal enum Cue { None = 0, Primary = 1, Secondary = 2, Approach = 4, Heal = 8
 
 internal readonly record struct ActionCheck(uint Button, uint Adjusted, Availability Result, uint Status = 0,
     int RecastMs = 0, int Group = 0, bool CheckRecast = false, bool Ability = false, bool Preview = false,
-    long? RangeResult = null, uint InitialStatus = 0)
+    long? RangeResult = null, uint InitialStatus = 0, float? Distance = null, float? Reach = null)
 {
+    internal bool RangeMismatch => RangeResult == Guidance.OutOfRange &&
+        Distance is float distance && Reach is float reach && distance <= Guidance.EffectiveReach(reach);
+
+    private string RangeDetails => RangeResult switch
+    {
+        Guidance.OutOfRange => "565 out of range",
+        Guidance.NoLineOfSight => "562 line of sight blocked",
+        null => "n/a",
+        _ => RangeResult.ToString()!
+    };
+
     public override string ToString() => Button == 0 ? "-" :
         $"{Button}→{Adjusted} {Result} status {Status} · group {Group} {RecastMs}ms" +
         (CheckRecast ? " recast" : "") + (Ability ? " ability" : "") +
-        (Preview ? $" preview from {InitialStatus}" : "") + (RangeResult is long code ? $" range/LoS {code}" : " range/LoS n/a");
+        (Preview ? $" preview from {InitialStatus}" : "") + $" range/LoS {RangeDetails}" +
+        (Distance is float d && Reach is float r ? $" · estimated {d:F1}y / reach {Guidance.EffectiveReach(r):F1}y" : "") +
+        (RangeMismatch ? " · range mismatch" : "");
 }
 
 internal readonly record struct Failure(int Reason, Cue Channel, ActionCheck Check)
