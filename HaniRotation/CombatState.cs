@@ -199,6 +199,8 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         float Remaining(uint id) => RecastLeft(am, id);
         if (job != JobId.RedMage)
         {
+            var preview = CastLookahead.Read(p.IsCasting, p.CastActionId, p.CurrentCastTime,
+                p.TotalCastTime, p.CastTargetObjectId == t.GameObjectId);
             bool weave = combat && !p.IsCasting && Remaining(am->GetAdjustedActionId(probe)) >= .55f;
             bool Ready(uint id) => am->GetActionStatus(ActionType.Action, am->GetAdjustedActionId(id)) == 0;
             bool Has(uint id)
@@ -226,7 +228,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
                         if (Healer.IsDot(job, effect.StatusId, effect.SourceId, p.EntityId))
                             duration = System.Math.Max(duration, effect.RemainingTime);
 
-                var healer = new Healer(level, aoe, duration,
+                var healer = new Healer(level, aoe, preview.DotAtCompletion(job, duration),
                     level >= 14 && p.CurrentMp <= 7000 && CanWeave(7562) ? 7562u : 0,
                     System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius);
                 if (job == JobId.WhiteMage)
@@ -461,9 +463,10 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
                 bool thunder = Has(3870);
                 if (thunder && t is Dalamud.Game.ClientState.Objects.Types.IBattleChara target)
                     foreach (var dot in target.StatusList)
-                        if (dot.SourceId == p.EntityId && (dot.StatusId is 161 or 162 or 163 or 1210 or 3871 or 3872) && dot.RemainingTime > 3)
+                        if (dot.SourceId == p.EntityId && (dot.StatusId is 161 or 162 or 163 or 1210 or 3871 or 3872) && dot.RemainingTime > 3 + preview.Remaining)
                             thunder = false;
-                return new BlackMage(level, aoe, p.CurrentMp, blm.InAstralFire, blm.InUmbralIce, blm.UmbralHearts)
+                return new BlackMage(level, aoe, p.CurrentMp, blm.InAstralFire, blm.InUmbralIce,
+                    preview.HeartsAtCompletion(level, blm.UmbralHearts))
                 {
                     Thunder = thunder, Paradox = blm.IsParadoxActive, Firestarter = Has(165),
                     Star = blm.AstralSoulStacks >= 6, Polyglot = blm.PolyglotStacks > 0,
@@ -481,7 +484,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
                     (level < 58 && Remaining(25800) > 0 && am->GetRecastTimeElapsed(ActionType.Action, 25800) < 15);
                 return new Summoner(level, aoe)
                 {
-                    Trance = trance, Pet = buddies.PetBuddy != null || smn.SummonTimerRemaining > 0,
+                    Trance = trance, Pet = preview.PetAtCompletion(buddies.PetBuddy != null || smn.SummonTimerRemaining > 0),
                     Charge = !skipped.Contains(25800) && (combat || level >= 70) && Remaining(am->GetAdjustedActionId(25800)) == 0,
                     Ruby = smn.IsIfritReady, Topaz = smn.IsTitanReady, Emerald = smn.IsGarudaReady,
                     Attuned = smn.AttunementCount > 0, Further = Has(2701) || Has(1212) || Has(4399),
@@ -509,6 +512,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
                 Paint = Pictomancer.UseWhitePaint(level, pct.Paint),
                 Rainbow = Has(3679), Prism = Has(3681)
             };
+            painter = preview.After(painter);
             return painter.Decide();
         }
 
@@ -551,6 +555,6 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         };
         state = state with { InRange = ActionManager.GetActionInRangeOrLoS(
             am->GetAdjustedActionId(state.NextStrike), (GameObject*)p.Address, enemy) == 0 };
-        return (p.IsCasting ? state.Preview(p.CastActionId) : state).Decide();
+        return (p.IsCasting && p.CastTargetObjectId == t.GameObjectId ? state.Preview(p.CastActionId) : state).Decide();
     }
 }

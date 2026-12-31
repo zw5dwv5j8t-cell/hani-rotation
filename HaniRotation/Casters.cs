@@ -1,5 +1,34 @@
 namespace HaniRotation;
 
+// Derived from the current frame only. Never carry predictions across interruptions.
+internal readonly record struct CastLookahead(uint Button, float Remaining)
+{
+    internal static CastLookahead Read(bool casting, uint action, float elapsed, float total, bool sameEnemy)
+    {
+        if (!casting || !float.IsFinite(total) || total <= 0 || !(elapsed >= total / 2 && elapsed <= total))
+            return default;
+        uint button = Jobs.Button(action);
+        if (!sameEnemy && button is not (25798 or 34689 or 34690 or 34691)) return default;
+        return new(button, total - elapsed);
+    }
+
+    internal float DotAtCompletion(JobId job, float duration) =>
+        Button == Jobs.Probe(job) ? System.Math.Max(0, duration - Remaining) : duration;
+
+    internal int HeartsAtCompletion(int level, int hearts) =>
+        Button is 3576 or 159 && level >= 58 ? 3 : hearts;
+
+    internal bool PetAtCompletion(bool present) => present || Button == 25798;
+
+    internal Pictomancer After(Pictomancer state) => Button switch
+    {
+        34689 => state with { Creature = true },
+        34690 => state with { Weapon = true },
+        34691 => state with { Landscape = true },
+        _ => state
+    };
+}
+
 internal readonly record struct BlackMage(int Level, bool Aoe, uint Mp, bool Fire, bool Ice, int Hearts)
 {
     public bool Thunder { get; init; }

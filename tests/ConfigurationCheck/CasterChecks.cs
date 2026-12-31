@@ -12,6 +12,26 @@ internal static class CasterChecks
             if (actual != new Guidance(primary, secondary, 0))
                 throw new Exception($"Caster case {count}: expected {primary}/{secondary}, got {actual}");
         }
+        CastLookahead Cast(uint id, float elapsed = .75f, bool same = true, bool active = true) =>
+            CastLookahead.Read(active, id, elapsed, 1.5f, same);
+        foreach (var job in new[] { JobId.WhiteMage, JobId.Scholar, JobId.Astrologian, JobId.Sage })
+            if (Cast(Jobs.Probe(job)).DotAtCompletion(job, 3.75f) != 3)
+                throw new Exception($"Missing mid-cast refresh for {job}");
+        Guidance Glare(CastLookahead cast) =>
+            new Healer(100, false, cast.DotAtCompletion(JobId.WhiteMage, 3.6f)).WhiteMage(false,false,false,false);
+        Expect(Glare(Cast(25859)), 121);
+        Expect(Glare(Cast(25859, .74f)), 119);
+        Expect(Glare(Cast(25859, same:false)), 119);
+        Expect(Glare(Cast(25859, active:false)), 119);
+        Expect(Glare(Cast(25859, float.NaN)), 119);
+        Expect(Glare(Cast(120)), 119);
+        Expect(new BlackMage(100,false,10000,false,true,Cast(3576).HeartsAtCompletion(100,0)).Decide(),152);
+        Expect(new BlackMage(100,true,10000,false,true,Cast(159).HeartsAtCompletion(100,0)).Decide(),147);
+        Expect(new Summoner(100,false) { Pet = Cast(25798,same:false).PetAtCompletion(false) }.Decide(),163);
+        var canvas = new Pictomancer(100,false);
+        Expect(Cast(34664,same:false).After(canvas).Decide(),34690);
+        Expect(Cast(34668,same:false).After(canvas with { Creature=true }).Decide(),34691);
+        Expect(Cast(34669,same:false).After(canvas with { Creature=true, Weapon=true }).Decide(),34650);
         foreach (var (id, probe) in new (uint, uint)[] { (35,7503), (25,142), (27,163), (42,34650), (36,0), (0,0), (35,7503) })
             if (Jobs.Probe((JobId)id) != probe) throw new Exception($"Wrong target check for {id}");
         foreach (var (upgrade, button) in new (uint, uint)[] { (36987,7447), (25794,147), (36992,25800),
