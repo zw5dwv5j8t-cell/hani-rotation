@@ -11,6 +11,7 @@ internal static class Program
     {
         UpdateChecks.Run();
         GapChecks.Run();
+        PvpChecks.Run();
         HealingChecks.Run();
         MitigationChecks.Run();
         AuditChecks.Run();

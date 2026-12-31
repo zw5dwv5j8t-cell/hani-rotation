@@ -16,15 +16,15 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
 
     private GapReport Capture(Failure failure, uint previous) => state.Capture(failure, previous, config.Aoe);
 
-    private void Observe(Frame frame, Cue drawn, Heal heal, uint mitigation, bool enabled)
+    private void Observe(Frame frame, Cue drawn, Heal heal, uint mitigation, bool enabled, bool pvp = false)
     {
         if (!config.AutoReport && !config.DamageDiagnostics) { state.LastGap = ""; return; }
         long now = System.Environment.TickCount64;
         bool combat = state.InCombat;
         bool eligible = enabled && combat && state.ReportTarget != 0;
         var failure = eligible ? frame.Missing(drawn) : default;
-        reports.Observe(now, eligible ? state.Job : JobId.None, config.Aoe, failure, frame.Visible(drawn),
-            config.AutoReport && failure.Reason != 0 ? Capture : null, eligible ? state.ReportTarget : 0, drawn == Cue.None);
+        reports.Observe(now, eligible ? state.Job : JobId.None, !pvp && config.Aoe, failure, frame.Visible(drawn),
+            config.AutoReport && failure.Reason != 0 ? Capture : null, eligible ? state.ReportTarget : 0, drawn == Cue.None, pvp);
         if (config.AutoReport) reports.Pump(now, combat);
         if (!config.DamageDiagnostics || !enabled) { state.LastGap = ""; return; }
 
@@ -44,15 +44,18 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
     public unsafe void Draw()
     {
         if (!config.Enabled) { Observe(default, Cue.None, default, 0, false); return; }
-        var guide = state.Read(config.Aoe, config.AutoReport || config.DamageDiagnostics, config.DamageDiagnostics);
+        bool pvp = state.InPvp;
+        bool trace = config.AutoReport || config.DamageDiagnostics;
+        var guide = pvp ? state.ReadPvp(config.RedMagePvpEnabled, trace)
+            : state.Read(config.Aoe, trace, config.DamageDiagnostics);
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
-        var job = config.HealingEnabled ? state.Job : JobId.None;
+        var job = !pvp && config.HealingEnabled ? state.Job : JobId.None;
         var heal = Healing.Probe(job) != 0 ? healing.Read(job) : default;
         var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
         uint adjustedHeal = job == JobId.Sage && am != null && heal.Action is 24284 or 24286
             ? am->GetAdjustedActionId(heal.Action) : 0;
         bool shield = heal.ReservesEukrasia(adjustedHeal);
-        var warning = mitigation.Read(state.Job, shield && heal.Emergency);
+        var warning = pvp ? default : mitigation.Read(state.Job, shield && heal.Emergency);
         (heal, guide) = heal.ResolveShield(shield, warning.Action, guide);
         var frame = new Frame(state.Attempt, guide, state.Main, state.Weave, state.Range,
             shield || warning.Action is 24290 or 24286);
@@ -60,15 +63,16 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         if (warning.Incoming) drawn |= Cue.Incoming;
         if (guide == default && heal.Action == 0 && warning.Action == 0)
         {
-            Observe(frame, drawn, heal, warning.Requested, true);
+            Observe(frame, drawn, heal, warning.Requested, true, pvp);
             return;
         }
         var framework = Framework.Instance();
         var ui = framework == null ? null : framework->GetUIModule();
         var bars = ui == null ? null : ui->GetRaptureHotbarModule();
-        if (bars == null) { Observe(frame, drawn, heal, warning.Requested, true); return; }
+        if (bars == null) { Observe(frame, drawn, heal, warning.Requested, true, pvp); return; }
+        if (bars->PvPHotbarsActive != pvp) { Observe(default, Cue.None, default, 0, false, pvp); return; }
         uint rdmRequest = guide.Primary != 0 ? guide.Primary : guide.Approach;
-        uint rdmExpected = am != null && state.Job == JobId.RedMage && Jobs.RedMagePair(rdmRequest, rdmRequest)
+        uint rdmExpected = !pvp && am != null && state.Job == JobId.RedMage && Jobs.RedMagePair(rdmRequest, rdmRequest)
             ? am->GetAdjustedActionId(rdmRequest) : 0;
         var time = ImGui.GetTime();
         foreach (var name in Names)
@@ -82,18 +86,32 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
             for (var i = 0; i < slots.Length && i < hotbar.Slots.Length; i++)
             {
                 ref var action = ref hotbar.Slots[i];
-                if (action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
-                var button = Jobs.Button(action.CommandId);
-                if (Jobs.NeedsAdjustment(button, guide))
+                bool combo = pvp && action.ApparentActionMode == HotbarSlotApparentActionMode.PvPCombo;
+                if (!combo && action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
+                uint button;
+                if (pvp)
                 {
                     if (am == null) continue;
-                    button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
+                    uint adjusted = !combo && RedMagePvp.Base(action.CommandId) != 0
+                        ? am->GetAdjustedActionId(action.CommandId) : 0;
+                    if (action.CommandId == RedMagePvp.Riposte)
+                        adjusted = RedMagePvp.SwordStep(adjusted,am->Combo.Timer > 0 ? am->Combo.Action : 0);
+                    button = RedMagePvp.Display(action.CommandId,adjusted,action.ApparentActionId,combo);
                 }
-                else if (rdmExpected != 0 && Jobs.RedMagePair(rdmRequest, button))
-                    button = Jobs.RedMageDisplay(rdmRequest, rdmExpected, button, am->GetAdjustedActionId(action.CommandId));
-                if ((button == 16536 && warning.Action == 37011) || (button == 16559 && warning.Action == 37031))
+                else
                 {
-                    if (am != null) button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
+                    button = Jobs.Button(action.CommandId);
+                    if (Jobs.NeedsAdjustment(button, guide))
+                    {
+                        if (am == null) continue;
+                        button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
+                    }
+                    else if (rdmExpected != 0 && Jobs.RedMagePair(rdmRequest, button))
+                        button = Jobs.RedMageDisplay(rdmRequest, rdmExpected, button, am->GetAdjustedActionId(action.CommandId));
+                    if ((button == 16536 && warning.Action == 37011) || (button == 16559 && warning.Action == 37031))
+                    {
+                        if (am != null) button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
+                    }
                 }
                 if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action && button != warning.Action)) continue;
                 var icon = slots[i].Icon;
@@ -109,7 +127,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
             }
         }
-        Observe(frame, drawn, heal, warning.Requested, true);
+        Observe(frame, drawn, heal, warning.Requested, true, pvp);
     }
 
     internal static bool DrawHighlight(ImDrawListPtr draw, Vector2 origin, Vector2 size, Vector4 c, Configuration config, double time, bool partyRow = false, bool urgent = false)

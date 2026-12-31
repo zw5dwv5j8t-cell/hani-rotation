@@ -44,12 +44,15 @@ internal sealed class SettingsWindow : Window
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.TextWrapped($"Auto-detect · {job()}");
+        bool pvp = config.RedMagePvpEnabled;
+        if (ImGui.Checkbox("Red Mage PvP pilot", ref pvp)) { config.RedMagePvpEnabled = pvp; edits.Changed(); }
+        if (pvp) ImGui.TextWrapped("PvP switches automatically. Green shows the priority action, blue an optional ability. Choose movement yourself. Optional automatic reports label PvP gaps separately.");
         if (ImGui.CollapsingHeader("Damage")) DrawDamage();
         if (ImGui.CollapsingHeader("Healing")) DrawHealing();
         if (ImGui.CollapsingHeader("Mitigation")) DrawMitigation();
         if (ImGui.CollapsingHeader("Diagnostics"))
         {
-            ImGui.TextWrapped("After combat, send missing damage cues (even with other highlights) after 1.5 seconds of the same failure to Hani Rotation’s private Cloudflare database for 30 days.");
+            ImGui.TextWrapped("After combat, send missing PvE and PvP highlights (even with other highlights) after 1.5 seconds of the same failure to Hani Rotation’s private Cloudflare database for 30 days.");
             ImGui.TextWrapped("Includes job, level, mode, requested and adjusted actions, casting state and cast ID, range/visibility result, status IDs, resources, distance and timings. No names or chat. Cloudflare sees your IP for rate limiting.");
             bool report = config.AutoReport;
             if (ImGui.Checkbox("Automatically report missing recommendations", ref report))
@@ -63,7 +66,7 @@ internal sealed class SettingsWindow : Window
             {
                 ImGui.TextUnformatted($"This session · Pending {reports.Pending} · Sent {reports.Sent}");
                 if (reports.Last is { } gap)
-                    ImGui.TextUnformatted($"Last gap · {Jobs.Name((JobId)gap.job)} · {(gap.reason == 3 ? "No recommendation" : gap.action.ToString())} · {gap.ms} ms");
+                    ImGui.TextUnformatted($"Last gap · {(gap.pvp ? "PvP" : "PvE")} · {Jobs.Name((JobId)gap.job)} · {(gap.reason == 3 ? "No recommendation" : gap.action.ToString())} · {gap.ms} ms");
                 ImGui.TextDisabled("Turning off clears pending reports.");
             }
         }

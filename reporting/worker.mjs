@@ -7,12 +7,14 @@ export function valid(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
   const extra = Object.keys(x).length - Object.keys(limits).length - 2;
   const actionId = n => Number.isInteger(n) && n >= 0 && n <= 100000;
-  const extended = extra === 4 && actionId(x.adjusted) && actionId(x.castAction) &&
+  const pvp = Object.hasOwn(x,"pvp");
+  if (pvp && (x.pvp !== true || x.job !== 35 || x.aoe !== 0)) return false;
+  const extended = extra === (pvp ? 5 : 4) && actionId(x.adjusted) && actionId(x.castAction) &&
     typeof x.casting === 'boolean' && (x.casting || x.castAction === 0) &&
     (x.rangeResult === null || (Number.isInteger(x.rangeResult) &&
       x.rangeResult >= -2147483648 && x.rangeResult <= 4294967295)) &&
     (x.reason !== 3 || (x.adjusted === 0 && x.rangeResult === null));
-  return (extra === 0 || extended) &&
+  return ((!pvp && extra === 0) || extended) &&
     typeof x.version === 'string' && /^\d{1,3}(\.\d{1,3}){3}$/.test(x.version) &&
     jobs.has(x.job) && x.level && x.reason && x.ms >= 1500 &&
     (x.reason === 3 ? x.action === 0 && x.secondary === 0 && x.status === 0 && x.recast === 0 : x.action > 0) &&
@@ -30,7 +32,7 @@ export default {
     if (!(await env.LIMIT.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'})).success) return reply(429);
     const x = await request.json().catch(()=>null);
     if (!valid(x)) return reply(400);
-    await env.DB.prepare(`INSERT INTO gaps VALUES(date('now'),?,?,?,?,?,?,1,?,?)
+    await env.DB.prepare(`INSERT INTO ${x.pvp === true ? "pvp_gaps" : "gaps"} VALUES(date('now'),?,?,?,?,?,?,1,?,?)
       ON CONFLICT DO UPDATE SET count=count+1,
       sample=CASE WHEN excluded.longest_ms>=longest_ms THEN excluded.sample ELSE sample END,
       longest_ms=max(longest_ms,excluded.longest_ms)`)
@@ -39,5 +41,6 @@ export default {
   },
   async scheduled(event,env) {
     await env.DB.prepare("DELETE FROM gaps WHERE day <= date('now','-30 days')").run();
+    await env.DB.prepare("DELETE FROM pvp_gaps WHERE day <= date('now','-30 days')").run();
   }
 };

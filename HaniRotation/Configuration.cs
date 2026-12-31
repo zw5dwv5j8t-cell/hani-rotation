@@ -9,6 +9,7 @@ public sealed class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public bool Enabled { get; set; } = true;
+    public bool RedMagePvpEnabled { get; set; }
     public bool DamageDiagnostics { get; set; }
     public bool AutoReport { get; set; }
     public bool Pulse { get; set; } = true;

@@ -13,7 +13,11 @@ namespace HaniRotation;
 // Only these fields cross the network. All game reads happen on the draw thread.
 internal sealed record GapReport(string version, uint job, int level, int aoe, int reason,
     uint action, uint secondary, uint previous, uint recovery, int ms, int distance,
-    int recast, uint status, int gauge, uint mp, uint[] buffs, uint adjusted, long? rangeResult, bool casting, uint castAction);
+    int recast, uint status, int gauge, uint mp, uint[] buffs, uint adjusted, long? rangeResult, bool casting, uint castAction)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool pvp { get; init; }
+}
 
 internal sealed class GapReports : IDisposable
 {
@@ -35,21 +39,22 @@ internal sealed class GapReports : IDisposable
     private ulong lastTarget;
     private uint previous;
     private JobId job;
-    private bool aoe, tracking;
+    private bool aoe, tracking, pvp;
     private GapReport? sample;
     public int Pending => queue.Count;
     public int Sent { get; private set; }
     public GapReport? Last { get; private set; }
 
     public void Observe(long now, JobId current, bool groups, Failure failure, uint visible,
-        Func<Failure,uint,GapReport>? capture, ulong target = 0, bool silent = false)
+        Func<Failure,uint,GapReport>? capture, ulong target = 0, bool silent = false, bool inPvp = false)
     {
-        if (lastTarget != target || job != current || aoe != groups || now-last > 1000)
+        if (pvp != inPvp || lastTarget != target || job != current || aoe != groups || now-last > 1000)
         {
             Finish(last, 0);
             previous = 0;
             silentSince = null;
         }
+        pvp = inPvp;
         lastTarget = target;
         job = current;
         aoe = groups;
@@ -76,13 +81,16 @@ internal sealed class GapReports : IDisposable
         }
         latest = failure;
         if (sample == null && now-start >= 1500 && capture != null)
+        {
             sample = capture(failure, previous);
+            if (inPvp) sample = sample with { pvp = true, aoe = 0 };
+        }
     }
 
     private void Finish(long now, uint recovery)
     {
         if (!tracking) return;
-        LastIncident = $"{now-incidentStart}ms · first {first} · last {latest} ({now-start}ms)";
+        LastIncident = $"{(pvp ? "PvP" : "PvE")} · {now-incidentStart}ms · first {first} · last {latest} ({now-start}ms)";
         CloseSegment(now, recovery);
         tracking = false;
     }

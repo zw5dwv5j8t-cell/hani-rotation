@@ -26,3 +26,41 @@ for (const row of [{...old,casting:true},{...cast,name:'x'},{...cast,casting:1},
   {...cast,rangeResult:4294967296},{...cast,adjusted:-1},{...cast,castAction:100001},
   {...cast,reason:3,action:0},{...cast,ms:1499}]) assert.ok(!valid(row));
 console.log('Worker accepted and preserved legacy and extended samples. All 11 invalid cases rejected.');
+
+// Exercise the actual upsert and retention queries, including identical aggregation keys.
+const {DatabaseSync} = await import('node:sqlite');
+const db = new DatabaseSync(':memory:');
+for (const file of ['schema.sql','pvp.sql','pvp.sql'])
+  db.exec(readFileSync(new URL(file,import.meta.url),'utf8'));
+const env = {LIMIT:{limit:async()=>({success:true})},DB:{prepare(sql){
+  const stmt=db.prepare(sql);
+  return {bind:(...args)=>({run:()=>stmt.run(...args)}),run:()=>stmt.run()};
+}}};
+const sample = rows.find(row=>row.pvp===true);
+assert.ok(sample);
+const {pvp,...plain} = sample;
+async function post(row,expected=204){
+  const body=JSON.stringify(row);
+  const response=await worker.fetch(new Request('https://example.invalid/v1/gap',{
+    method:'POST',body,headers:{'content-type':'application/json','content-length':String(Buffer.byteLength(body))}
+  }),env);
+  assert.equal(response.status,expected);
+}
+await post(plain);
+await post(sample);
+await post({...sample,ms:4200});
+for(const bad of [{...sample,pvp:'true'},{...sample,pvp:false},{...sample,aoe:1},
+  {...sample,job:24},{...sample,unknown:1},{...old,pvp:true}]) await post(bad,400);
+for(const table of ['gaps','pvp_gaps']){
+  const row=db.prepare('SELECT * FROM '+table).get();
+  const isPvp=table==='pvp_gaps';
+  assert.equal(row.count,isPvp?2:1);
+  assert.equal(row.longest_ms,isPvp?4200:sample.ms);
+  assert.equal(JSON.parse(row.sample).pvp,isPvp?true:undefined);
+  db.exec("INSERT INTO "+table+" SELECT date('now','-30 days'),version,job,level,aoe,reason,action,count,longest_ms,sample FROM "+table);
+}
+await worker.scheduled({},env);
+for(const table of ['gaps','pvp_gaps'])
+  assert.deepEqual(db.prepare('SELECT day FROM '+table).all().map(row=>row.day),[db.prepare("SELECT date('now') AS day").get().day]);
+db.close();
+console.log('PvP and PvE SQL isolation, aggregation, validation and 30-day cleanup passed.');

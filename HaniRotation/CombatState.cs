@@ -6,7 +6,7 @@ using GameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 
 namespace HaniRotation;
 
-internal sealed class CombatState(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies)
+internal sealed partial class CombatState(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies)
 {
     public string ZoneTrace { get; private set; } = "";
     public int ZoneSlots { get; set; }
@@ -45,7 +45,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             if (effect.StatusId is > 0 and <= 65535) buffs.Add(effect.StatusId);
             if (buffs.Count == 16) break;
         }
-        int gauge = Job switch
+        int gauge = InPvp ? 0 : Job switch
         {
             JobId.WhiteMage => gauges.Get<WHMGauge>().BloodLily,
             JobId.Scholar => gauges.Get<SCHGauge>().Aetherflow,
