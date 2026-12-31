@@ -38,6 +38,12 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         bool missingMitigation = mitigation != 0 && (drawn & Cue.Mitigation) == 0;
         if (missingHeal || missingMitigation)
             state.LastSupport = $"Missing {(missingHeal ? "heal " + heal.Action : "")} {(missingMitigation ? "mitigation " + mitigation : "")} · drawn {drawn}";
+        // Keep pre-pull diagnostics local. Automatic reports remain combat-only.
+        if (!pvp && !combat && state.ReportTarget != 0 && state.Job == JobId.RedMage)
+        {
+            var opener = frame.Missing(drawn);
+            if (opener.Reason != 0) state.LastGap = $"Before combat · {opener}\n{state.Diagnostic}";
+        }
         if (failure.Reason != 0) state.LastGap = $"{failure}\n{state.Diagnostic}";
     }
 
@@ -61,7 +67,8 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
             shield || warning.Action is 24290 or 24286);
         Cue drawn = healing.Draw(heal) ? Cue.Party : Cue.None;
         if (warning.Incoming) drawn |= Cue.Incoming;
-        if (guide == default && heal.Action == 0 && warning.Action == 0)
+        bool fallback = !pvp && Rotation.JoltFallback(state.Attempt.Primary, state.OpeningJolt, drawn);
+        if (!fallback && guide == default && heal.Action == 0 && warning.Action == 0)
         {
             Observe(frame, drawn, heal, warning.Requested, true, pvp);
             return;
@@ -74,6 +81,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         uint rdmRequest = guide.Primary != 0 ? guide.Primary : guide.Approach;
         uint rdmExpected = !pvp && am != null && state.Job == JobId.RedMage && Jobs.RedMagePair(rdmRequest, rdmRequest)
             ? am->GetAdjustedActionId(rdmRequest) : 0;
+        Vector2 joltOrigin = default, joltSize = default;
         var time = ImGui.GetTime();
         foreach (var name in Names)
         {
@@ -114,7 +122,8 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                         if (am != null) button = Jobs.DisplayButton(am->GetAdjustedActionId(action.CommandId));
                     }
                 }
-                if (button == 0 || (button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action && button != warning.Action)) continue;
+                bool jolt = fallback && button == 7503;
+                if (button == 0 || (!jolt && button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action && button != warning.Action)) continue;
                 var icon = slots[i].Icon;
                 if (icon == null || !Visible(&icon->AtkResNode)) continue;
                 // The slot container includes padding. Use the actual icon's screen
@@ -122,10 +131,28 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 ref var node = ref icon->AtkResNode;
                 var origin = new Vector2(node.ScreenX, node.ScreenY);
                 var size = new Vector2(node.Width * node.Transform.M11, node.Height * node.Transform.M22);
+                if (jolt)
+                {
+                    joltOrigin = origin;
+                    joltSize = size;
+                    continue;
+                }
                 var c = button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 if (!DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent)) continue;
                 drawn |= frame.Slot(button, heal.Action, warning.Action);
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
+            }
+        }
+        // Wait until every bar has been checked so a later preferred slot wins.
+        if (fallback && joltSize != default && Rotation.JoltFallback(state.Attempt.Primary, state.OpeningJolt, drawn))
+        {
+            bool close = state.OpeningJolt.Result == Availability.Ready;
+            if (DrawHighlight(ImGui.GetForegroundDrawList(), joltOrigin, joltSize,
+                close ? config.Primary : config.Melee, config, time))
+            {
+                drawn |= close ? Cue.Primary : Cue.Approach;
+                frame = frame with { Attempt = new(7503, 0, 0), Main = state.OpeningJolt,
+                    Guide = close ? new(7503, 0, 0) : new(0, 0, 7503) };
             }
         }
         Observe(frame, drawn, heal, warning.Requested, true, pvp);

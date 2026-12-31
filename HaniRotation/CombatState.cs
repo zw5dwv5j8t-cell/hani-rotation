@@ -22,6 +22,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
     public string Diagnostic { get; set; } = "";
     public string Pause { get; private set; } = "";
     public Guidance Original { get; private set; }
+    public ActionCheck OpeningJolt { get; private set; }
     public ActionCheck FirstCheck { get; private set; }
     public ActionCheck Main { get; private set; }
     public ActionCheck Weave { get; private set; }
@@ -77,7 +78,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
     {
         diagnostics = showDetails;
         Resources = "";
-        FirstCheck = Main = Weave = Range = default;
+        OpeningJolt = FirstCheck = Main = Weave = Range = default;
         zoneAdjusted = 0;
         skipped.Clear();
         var position = Job == JobId.Pictomancer ? objects.LocalPlayer?.Position : null;
@@ -91,6 +92,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         var am = ActionManager.Instance();
         if (p == null || p.Address == 0 || am == null || (!dancing && (t == null || t.Address == 0))) return IntentionalPause();
 
+        bool opening = Job == JobId.RedMage && !p.IsCasting && !InCombat && t != null && ReportTarget == t.GameObjectId;
         ActionCheck Check(uint button, bool ability)
         {
             if (button == 0) return default;
@@ -102,6 +104,9 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
             int group = am->GetRecastGroup((int)ActionType.Action, id);
             bool recast = Guidance.CheckRecast(ability, group);
             var status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, recast, ability);
+            // A newly selected enemy may not yet be the action manager's implicit target.
+            if (opening && !ability && status != 0 && Rotation.OpeningSpell(id))
+                status = am->GetActionStatus(ActionType.Action, id, ReportTarget, recast, false);
             // Recheck only timers that finish by the next action. Preserve the existing Pictomancer window.
             bool preview = status != 0 && recast && !ability &&
                 (nextGlobal.CanPreview(button, RecastLeft(am, id), ability, dancing) ||
@@ -126,6 +131,8 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         }
 
         FirstCheck = Main = Check(guide.Primary, false);
+        if (opening && guide.Primary is 7505 or 7507 or 16524 or 16525 && Rotation.OpeningSpell(Main.Adjusted))
+            OpeningJolt = Check(7503, false);
         if (Main.Button == 34662 && Main.Result == Availability.Blocked)
         {
             Main = painter.RecoverHoly(Main, p.CurrentMp, stationary && !p.IsCasting, id => Check(id, false));
@@ -174,7 +181,10 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         if (am == null) return default;
         int level = player.EffectiveLevel;
         if (level > 0 && t != null && t.IsTargetable && !t.IsDead && t.Address != 0 &&
-            ActionManager.CanUseActionOnTarget(probe, (GameObject*)t.Address))
+            (ActionManager.CanUseActionOnTarget(probe, (GameObject*)t.Address) ||
+             job == JobId.RedMage && !p.IsCasting && (p.StatusFlags & StatusFlags.InCombat) == 0 &&
+             am->GetAdjustedActionId(probe) is 7524 or 37004 &&
+             ActionManager.CanUseActionOnTarget(am->GetAdjustedActionId(probe), (GameObject*)t.Address)))
             ReportTarget = t.GameObjectId;
         if (diagnostics)
             Resources = $"Cast {(p.IsCasting ? p.CastActionId.ToString() : "inactive")} · Lv{level} {(aoe ? "AoE" : "ST")} MP {p.CurrentMp} · combo {am->Combo.Action} {am->Combo.Timer:F1}s · GCD {RecastLeft(am,am->GetAdjustedActionId(probe)):F2}s";

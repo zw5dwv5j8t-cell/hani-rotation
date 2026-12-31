@@ -13,6 +13,19 @@ internal static class AuditChecks
             count++;
         }
 
+        var jolt = new ActionCheck(7503,37004,Ready);
+        foreach (uint pull in new uint[] { 7505,7507,16524,16525 })
+        {
+            Require(Rotation.JoltFallback(pull,jolt,Cue.None), "missing opener");
+            Require(Rotation.JoltFallback(pull,jolt with { Adjusted=7524, Result=Distant },Cue.None), "distant opener");
+            Require(!Rotation.JoltFallback(pull,jolt,Cue.Primary) &&
+                !Rotation.JoltFallback(pull,jolt,Cue.Approach), "visible opener wins");
+            Require(!Rotation.JoltFallback(pull,jolt with { Result=Blocked },Cue.None) &&
+                !Rotation.JoltFallback(pull,jolt with { Adjusted=16530 },Cue.None), "blocked or transformed Jolt");
+        }
+        Require(!Rotation.JoltFallback(7504,jolt,Cue.None) && !Rotation.JoltFallback(7505,default,Cue.None)
+            && !Rotation.OpeningSpell(7525) && Rotation.OpeningSpell(25855), "normal pull spells only");
+
         foreach (var (parent, child) in new (uint,uint)[] {
             (34606,34627), (34607,34628), (34614,34629), (34615,34630),
             (3554,36952), (3556,36952), (16138,16153), (16164,36937), (25766,36949), (136,37009) })

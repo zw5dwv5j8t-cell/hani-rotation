@@ -47,6 +47,15 @@ internal readonly record struct Rotation(int Level, int Black, int White, bool I
     public float StoneTime { get; init; }
     public float GrandTime { get; init; }
 
+    // A visible Jolt can start a pull when the preferred long cast has no usable slot.
+    internal static bool OpeningSpell(uint action) => action is 7503 or 7524 or 37004 or 7505 or 7507 or 25855 or 25856
+        or 16524 or 16525 or 7509 or 16526 or 7510 or 7511;
+
+    internal static bool JoltFallback(uint primary, ActionCheck jolt, Cue drawn) =>
+        primary is 7505 or 7507 or 16524 or 16525 &&
+        jolt is { Button: 7503, Adjusted: 7503 or 7524 or 37004, Result: Availability.Ready or Availability.Distant } &&
+        (drawn & (Cue.Primary | Cue.Approach)) == 0;
+
     // Predict only deterministic effects. A cancelled cast drops the prediction next frame.
     public Rotation Preview(uint cast) => Button(cast) switch
     {
