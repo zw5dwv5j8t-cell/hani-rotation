@@ -12,8 +12,8 @@ internal readonly record struct CastLookahead(uint Button, float Remaining)
         return new(button, total - elapsed);
     }
 
-    internal float DotAtCompletion(JobId job, float duration) =>
-        Button == Jobs.Probe(job) ? System.Math.Max(0, duration - Remaining) : duration;
+    internal bool SpendsSen => Button == 7867;
+    internal int LemureAtCompletion(int current) => Button == 24398 ? 0 : current;
 
     internal int HeartsAtCompletion(int level, int hearts) =>
         Button is 3576 or 159 && level >= 58 ? 3 : hearts;

@@ -16,6 +16,7 @@ internal static class Program
         MitigationChecks.Run();
         AuditChecks.Run();
         CasterChecks.Run();
+        PreviewChecks.Run();
         RangedChecks.Run();
         MeleeChecks.Run();
         HealerChecks.Run();

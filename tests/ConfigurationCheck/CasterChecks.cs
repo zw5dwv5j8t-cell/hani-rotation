@@ -15,10 +15,10 @@ internal static class CasterChecks
         CastLookahead Cast(uint id, float elapsed = .75f, bool same = true, bool active = true) =>
             CastLookahead.Read(active, id, elapsed, 1.5f, same);
         foreach (var job in new[] { JobId.WhiteMage, JobId.Scholar, JobId.Astrologian, JobId.Sage })
-            if (Cast(Jobs.Probe(job)).DotAtCompletion(job, 3.75f) != 3)
+            if (new NextGlobal(.75f).DotAtNext(job, Cast(Jobs.Probe(job)), 3.75f) != 3)
                 throw new Exception($"Missing mid-cast refresh for {job}");
         Guidance Glare(CastLookahead cast) =>
-            new Healer(100, false, cast.DotAtCompletion(JobId.WhiteMage, 3.6f)).WhiteMage(false,false,false,false);
+            new Healer(100, false, NextGlobal.Read(57, 0, 0, true, cast).DotAtNext(JobId.WhiteMage, cast, 3.6f)).WhiteMage(false,false,false,false);
         Expect(Glare(Cast(25859)), 121);
         Expect(Glare(Cast(25859, .74f)), 119);
         Expect(Glare(Cast(25859, same:false)), 119);
