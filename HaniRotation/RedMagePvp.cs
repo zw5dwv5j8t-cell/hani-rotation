@@ -27,10 +27,21 @@ internal record struct RedMagePvp
         return Base(command) != 0 && Base(adjusted) == Base(command) ? adjusted : 0;
     }
 
+    // Preview only shared-recast follow-ups. Never bypass a separate cooldown.
+    internal static bool PreviewGcd(uint id, int group) => group == 57 &&
+        id is Jolt or Impact or Zwerchhau or Redoublement or Scorch or Prefulgence;
+
+    internal Guidance CastPreview(uint cast, float remaining, bool sameEnemy, bool clear) =>
+        cast == Jolt && remaining is >= 0 and <= 0.75f && sameEnemy && clear &&
+        !Protected && !Controlled && !EnemyGuard ? new(Impact,0,0) : default;
+
+    internal static uint PreviewButton(uint button, uint next) =>
+        button == Jolt && next == Impact ? Impact : button;
+
     internal static bool Guarded(uint status) => status is 3054 or 3673;
     internal static bool Cleansable(uint status) => status is 1343 or 1344 or 1345 or 1347 or 3219 or 3085;
     internal bool Protected, Controlled, EnemyGuard, Finisher, Stationary, Combat;
-    internal uint Hp, MaxHp, Mp, Spell, Sword, Buff, Barrier;
+    internal uint Hp, MaxHp, Mp, Spell, Sword, Buff, Barrier, DistantSpell;
     internal bool CanCleanse, CanHeal, CanGuard, CanSilence, CanCross;
 
     // A missing ready button is actionable even when the only cue is a defense.
@@ -54,11 +65,11 @@ internal record struct RedMagePvp
             _ when Spell == Impact => Impact,
             Riposte => Riposte,
             _ when CanSilence => Resolution,
-            _ when Stationary && Spell == Jolt => Jolt,
+            _ when (Stationary || !Combat) && Spell == Jolt => Jolt,
             _ => 0
         };
         uint extra = Barrier == Thorns ? Thorns :
             Buff == Embolden && main != 0 && (Combat || Sword == Riposte) ? Embolden : 0;
-        return new(main,extra,0);
+        return new(main,extra,main == 0 && !Controlled ? DistantSpell : 0);
     }
 }

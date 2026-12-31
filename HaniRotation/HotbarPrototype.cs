@@ -97,6 +97,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     if (action.CommandId == RedMagePvp.Riposte)
                         adjusted = RedMagePvp.SwordStep(adjusted,am->Combo.Timer > 0 ? am->Combo.Action : 0);
                     button = RedMagePvp.Display(action.CommandId,adjusted,action.ApparentActionId,combo);
+                    if (state.Main.Preview) button = RedMagePvp.PreviewButton(button,guide.Primary);
                 }
                 else
                 {

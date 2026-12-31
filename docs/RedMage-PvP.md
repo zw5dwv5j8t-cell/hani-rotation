@@ -1,6 +1,6 @@
 # Red Mage PvP pilot
 
-Testing 0.8.0.10. The pilot is off by default.
+Testing 0.8.0.11. The pilot is off by default.
 In a build containing the pilot, open /hanirotation and enable Show highlights
 and Red Mage PvP pilot. Use visible standard keyboard hotbars with direct actions.
 The plugin reads the selected target and draws suggestions. You press every key.
@@ -14,7 +14,10 @@ or backstep is suggested. The PvE single-target/AoE switch has no PvP effect.
 
 1. On Red Mage, confirm the settings label shows PvP. Target a practice dummy.
    At range try Resolution, then stationary Jolt III and its Grand Impact follow-up.
-   Wait for each action to become usable. A cast or cooldown can leave no highlight.
+   Check for an immediate pre-combat cue, or orange when beyond spell range.
+   In the last 0.75 seconds of Jolt III the same button should light for Grand
+   Impact before its icon changes. Green previews the next input, not readiness.
+   Cancel a cast or change targets to check that the prediction clears.
 2. Within five yalms, check the Enchanted Riposte button through Zwerchhau,
    Redoublement and Scorch. Check Embolden changes to Prefulgence.
 3. Use Guard. No recommendation should encourage cancelling it. Clear the

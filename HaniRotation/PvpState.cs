@@ -20,7 +20,7 @@ internal sealed partial class CombatState
         var p = objects.LocalPlayer;
         var am = ActionManager.Instance();
         if (!enabled || !InPvp || Job != JobId.RedMage || p == null || p.IsDead ||
-            p.Address == 0 || p.IsCasting || am == null) return default;
+            p.Address == 0 || am == null) return default;
         var snapshot = new RedMagePvp { Hp = p.CurrentHp, MaxHp = p.MaxHp, Mp = p.CurrentMp,
             Combat = InCombat, Stationary = pvpMovement.Stationary(p.Position,System.Environment.TickCount64) };
         foreach (var s in p.StatusList)
@@ -33,6 +33,19 @@ internal sealed partial class CombatState
         var t = targets.Target as IBattleChara;
         bool enemy = t != null && !t.IsDead && t.IsTargetable && t.Address != 0 &&
             ActionManager.CanUseActionOnTarget(Jolt,(GameObject*)t.Address);
+        if (enemy)
+            foreach (var s in t!.StatusList) snapshot.EnemyGuard |= Guarded(s.StatusId);
+        if (p.IsCasting)
+        {
+            if (!enemy || t == null || p.CastActionId != Jolt) return default;
+            bool clear = ActionManager.GetActionInRangeOrLoS(Impact,(GameObject*)p.Address,(GameObject*)t.Address) == 0;
+            // Keep speculative casts out of the report stream. Re-evaluate on every frame.
+            var next = snapshot.CastPreview(p.CastActionId,p.TotalCastTime-p.CurrentCastTime,
+                p.CastTargetObjectId == t.GameObjectId,clear);
+            Original = Attempt = next;
+            if (next.Primary != 0) Main = new(Jolt,Impact,Availability.Ready,Preview:true,RangeResult:0);
+            return next;
+        }
         ActionCheck spell = default;
         bool unresolved = false;
         uint Ready(uint button)
@@ -47,26 +60,28 @@ internal sealed partial class CombatState
             bool self = id is Guard or Purify or Recuperate or Forte or Embolden;
             if (!self && !enemy) return 0;
             ulong target = self ? p.GameObjectId : t!.GameObjectId;
-            uint status = am->GetActionStatus(ActionType.Action,id,target);
-            if ((!trace || button != Jolt) && status != 0) return 0;
+            bool shared = !self && PreviewGcd(id,am->GetRecastGroup((int)ActionType.Action,id));
+            uint status = shared ? am->GetActionStatus(ActionType.Action,id,target,false,false)
+                : am->GetActionStatus(ActionType.Action,id,target);
+            if (button != Jolt && status != 0) return 0;
             long? range = self ? null : ActionManager.GetActionInRangeOrLoS(id,(GameObject*)p.Address,(GameObject*)t!.Address);
-            if (trace && button == Jolt)
+            if (button == Jolt && range != 0 && !snapshot.Controlled && !snapshot.EnemyGuard)
             {
-                // A normal shared cooldown alone isn't a missing recommendation.
-                uint preview = status == 0 ? 0 : am->GetActionStatus(ActionType.Action,id,target,false,false);
-                if (preview != 0 || range != 0)
-                    spell = new(button,id,Availability.Blocked,preview,
-                        (int)(RecastLeft(am,id)*1000),RangeResult:range,InitialStatus:status);
+                float distance = System.Numerics.Vector3.Distance(p.Position,t!.Position) - t.HitboxRadius;
+                float reach = ActionManager.GetActionRange(id);
+                if (reach > 0 && distance > reach) snapshot.DistantSpell = id;
             }
+            if (trace && button == Jolt && (status != 0 || range != 0))
+                spell = new(button,id,Availability.Blocked,status,
+                    (int)(RecastLeft(am,id)*1000),RangeResult:range,InitialStatus:status);
             return status == 0 && range is null or 0 ? id : 0;
         }
         snapshot.CanCleanse = snapshot.Controlled && Ready(Purify) != 0;
         snapshot.CanHeal = p.MaxHp >= p.CurrentHp + 16000L && Ready(Recuperate) != 0;
         snapshot.CanGuard = snapshot.Combat && Ready(Guard) != 0;
         snapshot.Barrier = Ready(Forte);
-        if (enemy)
+        if (enemy && t != null)
         {
-            foreach (var s in t!.StatusList) snapshot.EnemyGuard |= Guarded(s.StatusId);
             snapshot.Finisher = t.CurrentHp <= 24000;
             snapshot.Sword = Ready(Riposte);
             snapshot.Spell = Ready(Jolt);
@@ -81,6 +96,11 @@ internal sealed partial class CombatState
             RecastMs:(int)(RecastLeft(am,id)*1000),RangeResult:id is Guard or Purify or Recuperate or Forte or Embolden ? null : 0);
         Main = Visible(guide.Primary);
         Weave = Visible(guide.Secondary);
+        if (guide.Approach != 0)
+        {
+            Range = new(Jolt,guide.Approach,Availability.Distant);
+            return guide;
+        }
         if (guide != default)
             ReportTarget = enemy ? t!.GameObjectId : p.GameObjectId;
         if (enemy && guide.Primary == 0 && snapshot.ExpectSpell(spell.Adjusted) &&
