@@ -8,7 +8,7 @@ internal static class PvpChecks
         int count = 0;
         void Check(bool ok)
         {
-            if (!ok) throw new System.Exception($"Red Mage PvP case {count+1}");
+            if (!ok) throw new System.Exception($"PvP case {count+1}");
             count++;
         }
         Check(!new Configuration().RedMagePvpEnabled);
@@ -94,5 +94,42 @@ internal static class PvpChecks
         Check(gaps.Pending==2 && gaps.Last is {pvp:false,ms:1500});
         Check(!System.Text.Json.JsonSerializer.Serialize(gaps.Last).Contains("\"pvp\""));
         System.Console.WriteLine($"{count} Red Mage PvP checks passed.");
+        count = 0;
+        Check(!new Configuration().OtherJobsPvpEnabled);
+        Check(PvpKit.For(JobId.None) == null && PvpKit.For(JobId.RedMage) == null);
+        int kits = 0;
+        foreach (var job in System.Enum.GetValues<JobId>())
+        {
+            if (job is JobId.None or JobId.RedMage) continue;
+            var kit = PvpKit.For(job) ?? throw new System.Exception($"Missing PvP kit for {job}");
+            kits++;
+            uint start = kit.Basic[0];
+            Check(kit.Display(start,start,0,false) == start);
+            Check(kit.Display(start,Jolt,0,false) == 0 && kit.Display(Jolt,Jolt,0,false) == 0);
+            Check(kit.Display(0,0,Jolt,true) == 0);
+            Check(kit.Display(Guard,Guard,0,false) == Guard);
+            foreach (var id in kit.Basic)
+                Check(kit.Display(start,id,id,kit.Combo) == id);
+            foreach (var group in new[] { kit.Priority, kit.Abilities })
+                foreach (var family in group)
+                    foreach (var id in family) Check(kit.Display(family[0],id,0,false) == id);
+            var kitReady = new ActionCheck(start,start,Availability.Ready);
+            var kitFar = kitReady with { Result=Availability.Distant };
+            Check(PvpKit.Select(kitReady,default,kitFar) == new Guidance(start,0,0));
+            Check(PvpKit.Select(default,default,kitFar) == new Guidance(0,0,start));
+            Check(kit.UseBarrier(r with { Hp=45000 }) == (kit.Barrier != 0));
+            Check(!kit.UseBarrier(r with { Hp=45001 }));
+            if (kit.Barrier != 0) Check(kit.Display(kit.Barrier,kit.Barrier,0,false) == kit.Barrier);
+        }
+        Check(kits == 20);
+        Check(PvpKit.AttackAllowed(true,false,false,false,false,5));
+        Check(!PvpKit.AttackAllowed(false,false,false,false,false,0));
+        Check(!PvpKit.AttackAllowed(true,true,false,false,true,0));
+        Check(!PvpKit.AttackAllowed(true,false,true,false,true,0));
+        Check(!PvpKit.AttackAllowed(true,false,false,true,false,0.5f));
+        Check(!PvpKit.AttackAllowed(true,false,false,true,true,0.76f));
+        Check(PvpKit.AttackAllowed(true,false,false,true,true,0.75f));
+        Check(PvpKit.NeedsStillness(29223) && !PvpKit.NeedsStillness(41499));
+        System.Console.WriteLine($"{count} PvP profile and targeting checks passed for {kits} additional jobs.");
     }
 }

@@ -50,7 +50,7 @@ await post(plain);
 await post(sample);
 await post({...sample,ms:4200});
 for(const bad of [{...sample,pvp:'true'},{...sample,pvp:false},{...sample,aoe:1},
-  {...sample,job:24},{...sample,unknown:1},{...old,pvp:true}]) await post(bad,400);
+  {...sample,job:26},{...sample,unknown:1},{...old,pvp:true}]) await post(bad,400);
 for(const table of ['gaps','pvp_gaps']){
   const row=db.prepare('SELECT * FROM '+table).get();
   const isPvp=table==='pvp_gaps';
@@ -59,8 +59,12 @@ for(const table of ['gaps','pvp_gaps']){
   assert.equal(JSON.parse(row.sample).pvp,isPvp?true:undefined);
   db.exec("INSERT INTO "+table+" SELECT date('now','-30 days'),version,job,level,aoe,reason,action,count,longest_ms,sample FROM "+table);
 }
+for(const job of [19,20,21,22,23,24,25,27,28,30,31,32,33,34,37,38,39,40,41,42])
+  await post({...sample,job});
+assert.equal(db.prepare("SELECT COUNT(DISTINCT job) AS n FROM pvp_gaps").get().n,21);
+assert.equal(db.prepare("SELECT COUNT(DISTINCT job) AS n FROM gaps").get().n,1);
 await worker.scheduled({},env);
 for(const table of ['gaps','pvp_gaps'])
-  assert.deepEqual(db.prepare('SELECT day FROM '+table).all().map(row=>row.day),[db.prepare("SELECT date('now') AS day").get().day]);
+  assert.deepEqual(db.prepare('SELECT DISTINCT day FROM '+table).all().map(row=>row.day),[db.prepare("SELECT date('now') AS day").get().day]);
 db.close();
 console.log('PvP and PvE SQL isolation, aggregation, validation and 30-day cleanup passed.');

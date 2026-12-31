@@ -10,7 +10,7 @@ internal sealed partial class CombatState
     internal bool InPvp => client.IsPvP;
     private MotifMovement pvpMovement;
 
-    internal unsafe Guidance ReadPvp(bool enabled, bool trace)
+    internal unsafe Guidance ReadPvp(bool enabled, bool trace, PvpKit? kit)
     {
         ReportTarget = 0;
         Original = Attempt = default;
@@ -19,7 +19,7 @@ internal sealed partial class CombatState
         Pause = "No eligible cue";
         var p = objects.LocalPlayer;
         var am = ActionManager.Instance();
-        if (!enabled || !InPvp || Job != JobId.RedMage || p == null || p.IsDead ||
+        if (!InPvp || (kit == null && (!enabled || Job != JobId.RedMage)) || p == null || p.IsDead ||
             p.Address == 0 || am == null) return default;
         var snapshot = new RedMagePvp { Hp = p.CurrentHp, MaxHp = p.MaxHp, Mp = p.CurrentMp,
             Combat = InCombat, Stationary = pvpMovement.Stationary(p.Position,System.Environment.TickCount64) };
@@ -30,6 +30,7 @@ internal sealed partial class CombatState
         }
 
         if (snapshot.Protected) return snapshot.Decide();
+        if (kit != null) return ReadKit(kit,snapshot,trace);
         var t = targets.Target as IBattleChara;
         bool enemy = t != null && !t.IsDead && t.IsTargetable && t.Address != 0 &&
             ActionManager.CanUseActionOnTarget(Jolt,(GameObject*)t.Address);

@@ -45,8 +45,11 @@ internal sealed class SettingsWindow : Window
         ImGui.Separator();
         ImGui.TextWrapped($"Auto-detect · {job()}");
         bool pvp = config.RedMagePvpEnabled;
-        if (ImGui.Checkbox("Red Mage PvP pilot", ref pvp)) { config.RedMagePvpEnabled = pvp; edits.Changed(); }
-        if (pvp) ImGui.TextWrapped("PvP switches automatically. Green shows the priority action, blue an optional ability. Choose movement yourself. Optional automatic reports label PvP gaps separately.");
+        if (ImGui.Checkbox("Red Mage PvP", ref pvp)) { config.RedMagePvpEnabled = pvp; edits.Changed(); }
+        bool others = config.OtherJobsPvpEnabled;
+        if (ImGui.Checkbox("PvP for the other 20 jobs", ref others)) { config.OtherJobsPvpEnabled = others; edits.Changed(); }
+        if (others) ImGui.TextWrapped("Core attacks and shared defenses. Choose party heals, movement and limit breaks yourself.");
+        if (pvp || others) ImGui.TextWrapped("PvP switches automatically. Green shows the priority action, blue an optional ability. Choose movement yourself. Optional automatic reports label PvP gaps separately.");
         if (ImGui.CollapsingHeader("Damage")) DrawDamage();
         if (ImGui.CollapsingHeader("Healing")) DrawHealing();
         if (ImGui.CollapsingHeader("Mitigation")) DrawMitigation();

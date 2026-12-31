@@ -59,3 +59,9 @@ For future updates, open /hanirotation and select **Open Dalamud updates**. Choo
 Open /hanirotation and uncheck **Pulse and glimmer** to return to a steady glow.
 
 Under Highlights, drag Size, Border thickness and Glow to preview changes. Above 100% the outline extends beyond the icon. Zero glow leaves a steady border. Reset sliders restores 100%, 2 px and 75% without changing colors or animation.
+
+## PvP guidance
+
+In /hanirotation, enable Red Mage PvP or PvP for the other 20 jobs. Both options start off. Switch to a PvP area and put your PvP actions and combo buttons on visible standard keyboard hotbars. Target a hostile player or training dummy. Green marks the priority action, blue an optional ability and orange an out-of-range basic attack.
+
+The additional jobs have starter priorities for core attacks, available combo steps and shared defenses. Tanks also have a personal defensive cue. Choose movement, party healing, limit breaks and coordinated burst timing yourself. The overlay never presses a button. Optional gap reporting uses a separate PvP table.

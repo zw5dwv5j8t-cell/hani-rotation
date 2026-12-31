@@ -8,7 +8,7 @@ export function valid(x) {
   const extra = Object.keys(x).length - Object.keys(limits).length - 2;
   const actionId = n => Number.isInteger(n) && n >= 0 && n <= 100000;
   const pvp = Object.hasOwn(x,"pvp");
-  if (pvp && (x.pvp !== true || x.job !== 35 || x.aoe !== 0)) return false;
+  if (pvp && (x.pvp !== true || x.aoe !== 0)) return false;
   const extended = extra === (pvp ? 5 : 4) && actionId(x.adjusted) && actionId(x.castAction) &&
     typeof x.casting === 'boolean' && (x.casting || x.castAction === 0) &&
     (x.rangeResult === null || (Number.isInteger(x.rangeResult) &&

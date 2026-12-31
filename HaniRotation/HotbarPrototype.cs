@@ -52,7 +52,8 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         if (!config.Enabled) { Observe(default, Cue.None, default, 0, false); return; }
         bool pvp = state.InPvp;
         bool trace = config.AutoReport || config.DamageDiagnostics;
-        var guide = pvp ? state.ReadPvp(config.RedMagePvpEnabled, trace)
+        var kit = pvp && config.OtherJobsPvpEnabled ? PvpKit.For(state.Job) : null;
+        var guide = pvp ? state.ReadPvp(config.RedMagePvpEnabled, trace, kit)
             : state.Read(config.Aoe, trace, config.DamageDiagnostics);
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
         var job = !pvp && config.HealingEnabled ? state.Job : JobId.None;
@@ -97,7 +98,16 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 bool combo = pvp && action.ApparentActionMode == HotbarSlotApparentActionMode.PvPCombo;
                 if (!combo && action.CommandType != RaptureHotbarModule.HotbarSlotType.Action) continue;
                 uint button;
-                if (pvp)
+                if (kit != null)
+                {
+                    if (am == null) continue;
+                    uint command = action.CommandId;
+                    uint adjusted = !combo && (kit.Family(command) != null || (command != 0 && command == kit.Barrier) ||
+                        command is RedMagePvp.Guard or RedMagePvp.Purify or RedMagePvp.Recuperate)
+                        ? am->GetAdjustedActionId(command) : 0;
+                    button = kit.Display(command,adjusted,action.ApparentActionId,combo);
+                }
+                else if (pvp)
                 {
                     if (am == null) continue;
                     uint adjusted = !combo && RedMagePvp.Base(action.CommandId) != 0

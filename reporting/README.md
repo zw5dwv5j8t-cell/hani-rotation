@@ -53,7 +53,7 @@ Run from the checkout with Bash and pipefail enabled to test without uploading.
 
     HANI_SYNTHETIC=1 python3 -B tests/check.py | node reporting/worker.test.mjs
 
-## Red Mage PvP pilot
+## PvP reporting
 
 Apply pvp.sql to the same D1 database before rolling out the updated Worker.
 Existing gaps records and old clients remain PvE. Deploy the Worker before
@@ -62,7 +62,7 @@ The local Worker integration tests require Node with node:sqlite.
 
 The same opt-in, 1.5-second threshold, post-combat queue and 30-day cleanup
 apply to PvP. Mode changes close the prior incident. PvP sends pvp=true,
-aoe=0 and gauge=0. Only Red Mage is supported. Target IDs never leave the
+aoe=0 and gauge=0. All 21 supported job IDs are accepted. Target IDs never leave the
 client. Unmatched ready cues include priority defenses. When no primary cue
 is available, a blocked or unresolved in-range Jolt III/Grand Impact can
 qualify. Guard, casting, ordinary shared cooldowns and movement that precludes
