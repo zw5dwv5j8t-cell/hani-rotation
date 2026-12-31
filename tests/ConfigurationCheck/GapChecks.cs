@@ -49,8 +49,20 @@ internal static class GapChecks
         var one = blocked.Missing(blue);
         var two = frame.Missing(blue);
         var three = default(Frame).Missing(Cue.None);
-        GapReport Sample(Failure f,uint prev) => f.Report("0.8.0.7",JobId.Viper,100,false,16144,prev,3,0,9000,[]);
+        GapReport Sample(Failure f,uint prev) => f.Report("0.8.0.9",JobId.Viper,100,false,16144,prev,3,0,9000,[]);
         Check(Sample(new(2,Cue.Secondary,weave),0) is { action:16144,secondary:0 });
+        var spell = new ActionCheck(119,127,Availability.Blocked,RangeResult:566);
+        var cast = new Failure(1,Cue.Primary,spell).Report("0.8.0.9",JobId.WhiteMage,50,false,
+            0,119,4,0,9176,[],true,127) with { ms=1500 };
+        Check(cast is { action:119,adjusted:127,rangeResult:566,casting:true,castAction:127 });
+        Check(spell.ToString().Contains("range/LoS 566"));
+        Check(Sample(three,0) is {adjusted:0,rangeResult:null,casting:false,castAction:0});
+        var idle = new Failure(1,Cue.Primary,new(7503,7503,Availability.Blocked,579,RangeResult:0))
+            .Report("0.8.0.9",JobId.RedMage,60,false,0,0,6,48,9500,[],false,7507) with { ms=1500 };
+        Check(idle is {status:579,rangeResult:0,casting:false,castAction:0});
+        if (Environment.GetEnvironmentVariable("HANI_SYNTHETIC") == "1")
+            foreach (var sample in new[]{cast,idle})
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(sample));
         if (Environment.GetEnvironmentVariable("HANI_SYNTHETIC") == "1")
             foreach (var f in new[]{one,two,three})
                 Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(Sample(f,0) with {ms=1500}));
@@ -96,7 +108,7 @@ internal static class GapChecks
             var fake = new Fake();
             using var r = new GapReports(fake);
             GapReport Capture(Failure failure, uint prev) => new("0.0.0.0",(uint)job,100,0,failure.Reason,Jobs.Probe(job),
-                0,prev,0,0,3,2000,1,0,9000,[123]);
+                0,prev,0,0,3,2000,1,0,9000,[123],failure.Check.Adjusted,null,false,0);
             r.Observe(0,job,false,default,11,null);
             r.Observe(100,job,false,one,0,Capture);
             r.Observe(900,job,false,one,0,Capture);

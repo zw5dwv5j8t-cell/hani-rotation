@@ -13,7 +13,7 @@ namespace HaniRotation;
 // Only these fields cross the network. All game reads happen on the draw thread.
 internal sealed record GapReport(string version, uint job, int level, int aoe, int reason,
     uint action, uint secondary, uint previous, uint recovery, int ms, int distance,
-    int recast, uint status, int gauge, uint mp, uint[] buffs);
+    int recast, uint status, int gauge, uint mp, uint[] buffs, uint adjusted, long? rangeResult, bool casting, uint castAction);
 
 internal sealed class GapReports : IDisposable
 {

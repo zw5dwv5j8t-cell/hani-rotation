@@ -69,7 +69,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
         };
         int distance = t == null ? 0 : (int)(System.Numerics.Vector3.Distance(p.Position,t.Position)-t.HitboxRadius);
         return failure.Report(typeof(Plugin).Assembly.GetName().Version!.ToString(), Job, player.EffectiveLevel,
-            aoe, Attempt.Secondary, previous, distance, gauge, p.CurrentMp, buffs.ToArray());
+            aoe, Attempt.Secondary, previous, distance, gauge, p.CurrentMp, buffs.ToArray(), p.IsCasting, p.CastActionId);
     }
 
     public unsafe Guidance Read(bool aoe, bool trace, bool showDetails)
@@ -110,15 +110,16 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             int ms = trace ? System.Math.Clamp((int)(RecastLeft(am,id)*1000),0,600000) : 0;
             if (dancing || t == null)
                 return new(button, id, dancing && status == 0 ? Availability.Ready : Availability.Blocked,
-                    status, ms, group, recast && !preview, ability, preview, false, initialStatus);
+                    status, ms, group, recast && !preview, ability, preview, null, initialStatus);
             float reach = ActionManager.GetActionRange(id);
             float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
-            bool blocked = reach != 0 &&
-                ActionManager.GetActionInRangeOrLoS(id, (GameObject*)p.Address, (GameObject*)t.Address) != 0;
+            long? rangeResult = reach == 0 ? null :
+                ActionManager.GetActionInRangeOrLoS(id, (GameObject*)p.Address, (GameObject*)t.Address);
+            bool blocked = rangeResult is not null and not 0;
             var result = Guidance.Check(id, status, distance, reach, blocked);
             if (ability && button == 16144)
                 ZoneTrace = $"Zone {id} (adjusted {zoneAdjusted}) · status {status} · {result}";
-            return new(button, id, result, status, ms, group, recast && !preview, ability, preview, blocked, initialStatus);
+            return new(button, id, result, status, ms, group, recast && !preview, ability, preview, rangeResult, initialStatus);
         }
 
         FirstCheck = Main = Check(guide.Primary, false);
@@ -172,7 +173,7 @@ internal sealed class CombatState(IObjectTable objects, ITargetManager targets, 
             ActionManager.CanUseActionOnTarget(probe, (GameObject*)t.Address))
             ReportTarget = t.GameObjectId;
         if (diagnostics)
-            Resources = $"Lv{level} {(aoe ? "AoE" : "ST")} MP {p.CurrentMp} · combo {am->Combo.Action} {am->Combo.Timer:F1}s · GCD {RecastLeft(am,am->GetAdjustedActionId(probe)):F2}s";
+            Resources = $"Cast {(p.IsCasting ? p.CastActionId.ToString() : "inactive")} · Lv{level} {(aoe ? "AoE" : "ST")} MP {p.CurrentMp} · combo {am->Combo.Action} {am->Combo.Timer:F1}s · GCD {RecastLeft(am,am->GetAdjustedActionId(probe)):F2}s";
         // Only a dance already in progress can bypass the hostile target gate.
         if (job == JobId.Dancer && gauges.Get<DNCGauge>() is { IsDancing: true } dance)
         {

@@ -7,7 +7,7 @@ reserved shields, intentional pauses and invalid targets do not require a main p
 Each reason, channel and requested/adjusted action must stay missing through an observed
 1,500 ms before its segment qualifies. Recovery can close a segment but cannot qualify it.
 A change starts a fresh segment. A draw interruption over one second closes at the last observation.
-Detailed decision checks, adjusted IDs, combo state, support visibility and mixed incident
+Detailed decision checks, combo state, support visibility and mixed incident
 summaries stay local under Damage → Show damage diagnostics. Only damage gaps are sent.
 Changing enemies resets the timer. Target IDs stay in memory and are never uploaded.
 The last incident and up to 50 pending samples live in memory only. Disabling reporting
@@ -33,3 +33,17 @@ Use the authenticated D1 console to review reports.
 SELECT day,version,job,reason,action,count,longest_ms,sample
 FROM gaps ORDER BY day DESC,count DESC LIMIT 50;
 ```
+
+Starting with 0.8.0.9 the sample also includes adjusted (resolved action ID),
+rangeResult (raw range or line-of-sight result, zero for clear, null if unchecked),
+casting (boolean) and castAction (current cast ID, zero when inactive).
+These describe the first qualifying frame at or after 1,500 ms. A change in
+range result, status or cast alone does not split a segment. Older samples lack
+these fields. The database still keeps only the longest sample per group.
+
+Deploy the backward-compatible Worker before distributing 0.8.0.9. The old
+Worker rejects expanded reports. No D1 migration is needed. Keep the compatible
+Worker if rolling the plugin back while newer clients are still installed.
+Run from the checkout with Bash and pipefail enabled to test without uploading.
+
+    HANI_SYNTHETIC=1 python3 -B tests/check.py | node reporting/worker.test.mjs

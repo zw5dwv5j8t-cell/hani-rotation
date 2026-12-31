@@ -50,7 +50,7 @@ internal sealed class SettingsWindow : Window
         if (ImGui.CollapsingHeader("Diagnostics"))
         {
             ImGui.TextWrapped("After combat, send missing damage cues (even with other highlights) after 1.5 seconds of the same failure to Hani Rotation’s private Cloudflare database for 30 days.");
-            ImGui.TextWrapped("Includes job, level, mode, action and status IDs, resources, distance and timings. No names or chat. Cloudflare sees your IP for rate limiting.");
+            ImGui.TextWrapped("Includes job, level, mode, requested and adjusted actions, casting state and cast ID, range/visibility result, status IDs, resources, distance and timings. No names or chat. Cloudflare sees your IP for rate limiting.");
             bool report = config.AutoReport;
             if (ImGui.Checkbox("Automatically report missing recommendations", ref report))
             {
