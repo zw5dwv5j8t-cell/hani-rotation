@@ -14,8 +14,9 @@ namespace HaniRotation;
 internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGauges gauges,
     IPlayerState player, IClientState client, IBuddyList buddies, Configuration config)
 {
-    public unsafe Heal Read(JobId job)
+    public unsafe Heal Read(JobId job, out string? esunaTarget)
     {
+        esunaTarget = null;
         var me = objects.LocalPlayer;
         if (client.IsPvP || me == null || me.IsDead || me.Address == 0) return default;
         var list = (AddonPartyList*)gui.GetAddonByName("_PartyList", 1).Address;
@@ -34,23 +35,30 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
             if (index >= (npc ? data->TrustCount : data->PartyListCount)) continue;
             uint id = npc ? data->TrustMembers[index].EntityId : data->PartyMembers[index].EntityId;
             if (id is 0 or 0xE0000000 || objects.SearchByEntityId(id) is not IBattleChara actor ||
-                actor.IsDead || !actor.IsTargetable || actor.MaxHp == 0 || actor.CurrentHp >= actor.MaxHp) continue;
+                actor.IsDead || !actor.IsTargetable || actor.MaxHp == 0 || actor.CurrentHp == 0) continue;
             float distance = Vector3.Distance(me.Position, actor.Position);
             if (distance > 30 || (id != me.EntityId && ActionManager.GetActionInRangeOrLoS(
                 Healing.Probe(job), (GameObject*)me.Address, (GameObject*)actor.Address) != 0)) continue;
             bool tank = actor.ClassJob.RowId is 1 or 3 or 19 or 21 or 32 or 37;
-            bool regen = false, shield = false, knownShield = false;
+            bool regen = false, shield = false, knownShield = false, dispellable = false;
             foreach (var effect in actor.StatusList)
             {
+                if (config.EsunaEnabled && !dispellable) dispellable = effect.GameData.ValueNullable?.CanDispel == true;
                 bool active = effect.RemainingTime > config.RefreshSeconds;
                 if (Healing.IsRegen(effect.StatusId)) regen |= active;
                 if (Healing.IsShield(effect.StatusId)) { knownShield = true; shield |= active; }
             }
+            if (!dispellable && actor.CurrentHp >= actor.MaxHp) continue;
             shield |= !knownShield && actor.ShieldPercentage > 0;
             members[count++] = new(id, i, 100f * actor.CurrentHp / actor.MaxHp, tank, distance,
-                regen, shield, fairy == null ? float.PositiveInfinity : Vector3.Distance(fairy.Position, actor.Position));
+                regen, shield, fairy == null ? float.PositiveInfinity : Vector3.Distance(fairy.Position, actor.Position), dispellable);
         }
         if (count == 0) return default;
+        if (config.EsunaEnabled)
+        {
+            uint target = Healing.CleanseTarget(members[..count], job, player.EffectiveLevel, Ready);
+            if (target != 0) esunaTarget = objects.SearchByEntityId(target)?.Name.TextValue;
+        }
         bool resource = job switch
         {
             JobId.WhiteMage => gauges.Get<WHMGauge>().Lily > 0,

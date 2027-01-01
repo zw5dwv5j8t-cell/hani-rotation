@@ -4,7 +4,7 @@ using System.Numerics;
 namespace HaniRotation;
 
 internal readonly record struct Patient(uint Id, int Row, float Hp, bool Tank, float Distance,
-    bool Regen = false, bool Shield = false, float FairyDistance = float.PositiveInfinity);
+    bool Regen = false, bool Shield = false, float FairyDistance = float.PositiveInfinity, bool Dispellable = false);
 internal readonly record struct Heal(uint Action, int Rows, bool Emergency, bool Preventive = false)
 {
     public bool ReservesEukrasia(uint adjusted) =>
@@ -29,6 +29,17 @@ internal readonly record struct Heal(uint Action, int Rows, bool Emergency, bool
 
 internal static class Healing
 {
+    public const uint Esuna = 7568;
+    public static uint CleanseTarget(ReadOnlySpan<Patient> members, JobId job, int level, Func<uint, uint, bool> ready)
+    {
+        if (level < 10 || Probe(job) == 0) return 0;
+        Patient best = default;
+        foreach (var m in members)
+            if (m.Dispellable && m.Id != 0 && m.Hp > 0 && m.Hp <= 100 && m.Distance <= 30 &&
+                (best.Id == 0 || m.Hp < best.Hp) && ready(Esuna, m.Id)) best = m;
+        return best.Id;
+    }
+
     public static uint Probe(JobId job) => job switch
     {
         JobId.WhiteMage => 120, JobId.Scholar => 190, JobId.Astrologian => 3594, JobId.Sage => 24284,

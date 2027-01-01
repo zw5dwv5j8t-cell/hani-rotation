@@ -41,7 +41,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args) => settings.Toggle();
     private void OpenSettings() => settings.IsOpen = true;
-    private void Draw() { hotbar.Draw(); windows.Draw(); }
+    private void Draw() { hotbar.Draw(); windows.Draw(); settings.DrawEsuna(hotbar.EsunaTarget); }
     public void Dispose()
     {
         Pi.UiBuilder.Draw -= Draw;

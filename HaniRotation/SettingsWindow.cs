@@ -29,7 +29,44 @@ internal sealed class SettingsWindow : Window
         updateFailed = false;
         updates.Refresh(Environment.TickCount64, opened: true);
     }
-    public override void OnClose() => Flush();
+    private bool previewEsuna;
+    public override void OnClose() { previewEsuna = false; Flush(); }
+
+    public void DrawEsuna(string? target)
+    {
+        bool preview = IsOpen && previewEsuna && config.HealingEnabled && config.EsunaEnabled;
+        if (!preview && target == null) return;
+        string label = "Esuna needed — " + (target ?? "Player Name");
+        var viewport = ImGui.GetMainViewport();
+        var padding = new Vector2(14, 8);
+        var size = ImGui.CalcTextSize(label) + 2 * padding;
+        var travel = Vector2.Max(Vector2.One, viewport.Size - size);
+        var pos = viewport.Pos + config.EsunaPosition * travel;
+        if (preview)
+        {
+            ImGui.SetNextWindowPos(pos);
+            ImGui.SetNextWindowSize(size);
+            if (ImGui.Begin("###HaniEsunaPosition", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
+                ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoNav))
+            {
+                ImGui.SetCursorScreenPos(pos);
+                ImGui.InvisibleButton("Drag Esuna", size);
+                if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
+                {
+                    config.EsunaPosition = Vector2.Clamp(config.EsunaPosition + ImGui.GetIO().MouseDelta / travel,
+                        Vector2.Zero, Vector2.One);
+                    edits.Changed();
+                }
+                if (ImGui.IsItemDeactivated()) Flush();
+            }
+            ImGui.End();
+        }
+        var draw = ImGui.GetForegroundDrawList();
+        draw.AddRectFilled(pos, pos + size, 0xF0241C14, 7);
+        uint color = ImGui.ColorConvertFloat4ToU32(Configuration.EsunaColor);
+        draw.AddRect(pos, pos + size, color, 7);
+        draw.AddText(pos + padding, color, label);
+    }
 
     public override void Draw()
     {
@@ -169,6 +206,22 @@ internal sealed class SettingsWindow : Window
         var enabled = config.HealingEnabled;
         if (ImGui.Checkbox("Suggest heals", ref enabled)) { config.HealingEnabled = enabled; edits.Changed(); }
         if (!enabled) return;
+        bool esuna = config.EsunaEnabled;
+        if (ImGui.Checkbox("Esuna notification and hotbar highlight", ref esuna))
+        {
+            config.EsunaEnabled = esuna;
+            previewEsuna = false;
+            edits.Changed();
+        }
+        if (esuna)
+        {
+            ImGui.Checkbox("Preview and move Esuna notification", ref previewEsuna);
+            if (previewEsuna)
+            {
+                ImGui.TextWrapped("Drag the notification to move it. Release to save. Close settings to lock it.");
+                if (ImGui.Button("Reset Esuna position")) { config.EsunaPosition = new(.5f, .35f); edits.Changed(); }
+            }
+        }
         config.HealingColor = Color("Direct heal", config.HealingColor);
         config.EmergencyColor = Color("Emergency", config.EmergencyColor);
         config.PreventiveColor = Color("Regeneration and shields", config.PreventiveColor);

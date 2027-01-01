@@ -47,8 +47,11 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         if (failure.Reason != 0) state.LastGap = $"{failure}\n{state.Diagnostic}";
     }
 
+    public string? EsunaTarget { get; private set; }
+
     public unsafe void Draw()
     {
+        EsunaTarget = null;
         if (!config.Enabled) { Observe(default, Cue.None, default, 0, false); return; }
         bool pvp = state.InPvp;
         bool trace = config.AutoReport || config.DamageDiagnostics;
@@ -63,7 +66,10 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         }
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
         var job = !pvp && config.HealingEnabled ? state.Job : JobId.None;
-        var heal = Healing.Probe(job) != 0 ? healing.Read(job) : default;
+        string? target = null;
+        var heal = Healing.Probe(job) != 0 ? healing.Read(job, out target) : default;
+        EsunaTarget = target;
+        uint esuna = target == null ? 0 : Healing.Esuna;
         var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
         uint adjustedHeal = job == JobId.Sage && am != null && heal.Action is 24284 or 24286
             ? am->GetAdjustedActionId(heal.Action) : 0;
@@ -75,7 +81,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         Cue drawn = healing.Draw(heal) ? Cue.Party : Cue.None;
         if (warning.Incoming) drawn |= Cue.Incoming;
         bool fallback = !pvp && Rotation.JoltFallback(state.Attempt.Primary, state.OpeningJolt, drawn);
-        if (!fallback && guide == default && heal.Action == 0 && warning.Action == 0)
+        if (!fallback && esuna == 0 && guide == default && heal.Action == 0 && warning.Action == 0)
         {
             Observe(frame, drawn, heal, warning.Requested, true, pvp);
             return;
@@ -139,7 +145,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     }
                 }
                 bool jolt = fallback && button == 7503;
-                if (button == 0 || (!jolt && button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != heal.Action && button != warning.Action)) continue;
+                if (button == 0 || (!jolt && button != guide.Primary && button != guide.Secondary && button != guide.Approach && button != esuna && button != heal.Action && button != warning.Action)) continue;
                 var icon = slots[i].Icon;
                 if (icon == null || !Visible(&icon->AtkResNode)) continue;
                 // The slot container includes padding. Use the actual icon's screen
@@ -153,7 +159,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                     joltSize = size;
                     continue;
                 }
-                var c = button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
+                var c = button == esuna ? Configuration.EsunaColor : button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 if (!DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent)) continue;
                 drawn |= frame.Slot(button, heal.Action, warning.Action);
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
