@@ -8,7 +8,7 @@ Each reason, channel and requested/adjusted action must stay missing through an 
 1,500 ms before its segment qualifies. Recovery can close a segment but cannot qualify it.
 A change starts a fresh segment. A draw interruption over one second closes at the last observation.
 Detailed decision checks, combo state, support visibility and mixed incident
-summaries stay local under Damage → Show damage diagnostics. Only damage gaps are sent.
+summaries stay local under Damage → Show damage diagnostics. Only damage gaps are sent unless the player separately enables Esuna diagnostics.
 PvE damage diagnostics show the hitbox-adjusted distance and action reach in yalms.
 When the game returns 565 despite an in-range estimate, the last main-action mismatch
 stays visible locally while diagnostics are enabled. A usable action gets an orange
@@ -39,7 +39,7 @@ Use the authenticated D1 console to review reports.
 
 ```sql
 SELECT day,version,job,reason,action,count,longest_ms,sample
-FROM gaps ORDER BY day DESC,count DESC LIMIT 50;
+FROM gaps WHERE reason BETWEEN 1 AND 3 ORDER BY day DESC,count DESC LIMIT 50;
 ```
 
 Starting with 0.8.0.9 the sample also includes adjusted (resolved action ID),
@@ -76,3 +76,30 @@ or exceptions. Inspect the PvP table independently with the authenticated query
 
     SELECT day,version,job,reason,action,count,longest_ms,sample
     FROM pvp_gaps ORDER BY day DESC,count DESC LIMIT 50;
+
+## Optional Esuna validation
+
+Deploy the updated Worker before shipping this client. No schema change is needed.
+Under Diagnostics, enable automatic reporting and Include Esuna diagnostics (default off).
+Only live PvE combat suggestions qualify. Preview is excluded. Disabling the extra option
+removes pending Esuna samples. Already delivered reports cannot be recalled.
+
+One segment covers the same priority player, eligible count, level, job and lock state.
+A click or at least 1.5 seconds qualifies it. An interruption over one second breaks continuity.
+The client sends no names, actor IDs, positions or click coordinates. The existing queue,
+post-combat sending, aggregation and retention rules apply. Reason 4 means both draw calls
+occurred and no click mismatch was observed. Reason 5 means a missing draw or click mismatch.
+The daily row retains only the longest example per group, not a sequence of casts.
+
+- eligible counts reachable players ready for Esuna, including the displayed player.
+- next is the following eligible count, 0 for no suggestion and -1 for interrupted observation.
+- banner and hotbar record draw submission at least once, not actual screen visibility.
+- click is 0 for none, 1 for immediate target match and 2 for any immediate mismatch.
+  Target updates can lag. locked is the saved position lock.
+- No sample can confirm a successful cleanse, explain why a status ended or identify a
+  debuff that detection missed completely. Compare with gameplay for these questions.
+
+```sql
+SELECT day,version,job,level,reason,count,longest_ms,sample
+FROM gaps WHERE reason IN (4,5) AND action=7568 ORDER BY day DESC,count DESC LIMIT 50;
+```

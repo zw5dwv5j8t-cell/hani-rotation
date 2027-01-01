@@ -21,7 +21,35 @@ internal static class GapChecks
     public static void Run()
     {
         static void Check(bool ok) { if (!ok) throw new Exception("Gap check failed"); }
-        Check(!new Configuration().AutoReport);
+        Check(!new Configuration().AutoReport && !new Configuration().ReportEsuna);
+        using (var es = new GapReports(new Fake()))
+        {
+            void Observe(long t, uint id, int more, bool slot, int click = 0) =>
+                es.ObserveEsuna(t, JobId.Sage, 90, id == 0 ? null : new EsunaNotice(id, "Private Name", more),
+                    true, slot, true, click);
+            Observe(0, 12345678, 2, true, 1);
+            Observe(500, 2, 1, false);
+            Check(es.LastEsuna is { eligible:3, next:2, click:1, locked:true, reason:4, ms:500 });
+            void Verify()
+            {
+                string json = System.Text.Json.JsonSerializer.Serialize(es.LastEsuna);
+                Check(!json.Contains("Private") && !json.Contains("12345678"));
+                if (Environment.GetEnvironmentVariable("HANI_SYNTHETIC") == "1") Console.WriteLine(json);
+            }
+            Verify();
+            Observe(1300, 2, 1, false);
+            Observe(2100, 3, 0, true, 2);
+            Check(es.LastEsuna is { eligible:2, next:1, hotbar:false, reason:5, ms:1600 });
+            Verify();
+            Observe(2200, 0, 0, false);
+            Check(es.LastEsuna is { eligible:1, next:0, click:2, reason:5 } && es.Pending == 3);
+            Verify();
+            es.ClearEsuna();
+            Check(es.Pending == 0 && es.LastEsuna == null);
+            Observe(3000, 4, 0, true);
+            Observe(5000, 0, 0, false);
+            Check(es.Pending == 0);
+        }
         var main = new ActionCheck(34627,34627,Availability.Ready);
         var weave = new ActionCheck(16144,16165,Availability.Ready);
         var pick = new Guidance(34627,16144,34606);

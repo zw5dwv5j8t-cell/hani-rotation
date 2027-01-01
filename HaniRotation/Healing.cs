@@ -27,17 +27,27 @@ internal readonly record struct Heal(uint Action, int Rows, bool Emergency, bool
         Preventive ? c.PreventiveColor : c.HealingColor;
 }
 
+internal readonly record struct EsunaNotice(uint Id, string Name, int More)
+{
+    public string Label => $"Esuna needed — {Name}" + (More > 0 ? $" (+{More} more)" : "");
+}
+
 internal static class Healing
 {
     public const uint Esuna = 7568;
-    public static uint CleanseTarget(ReadOnlySpan<Patient> members, JobId job, int level, Func<uint, uint, bool> ready)
+    public static (uint Id, int More) CleanseTarget(ReadOnlySpan<Patient> members, JobId job, int level, Func<uint, uint, bool> ready)
     {
-        if (level < 10 || Probe(job) == 0) return 0;
+        if (level < 10 || Probe(job) == 0) return default;
         Patient best = default;
+        int count = 0;
         foreach (var m in members)
-            if (m.Dispellable && m.Id != 0 && m.Hp > 0 && m.Hp <= 100 && m.Distance <= 30 &&
-                (best.Id == 0 || m.Hp < best.Hp) && ready(Esuna, m.Id)) best = m;
-        return best.Id;
+        {
+            if (!m.Dispellable || m.Id == 0 || !(m.Hp > 0 && m.Hp <= 100 && m.Distance <= 30) ||
+                !ready(Esuna, m.Id)) continue;
+            count++;
+            if (best.Id == 0 || m.Hp < best.Hp) best = m;
+        }
+        return count == 0 ? default : (best.Id, count - 1);
     }
 
     public static uint Probe(JobId job) => job switch

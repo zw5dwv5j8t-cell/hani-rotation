@@ -41,6 +41,8 @@ public sealed class Configuration : IPluginConfiguration
     public Vector4 HealingColor { get; set; } = DefaultHealing;
     public Vector4 EmergencyColor { get; set; } = DefaultEmergency;
     public Vector4 PreventiveColor { get; set; } = DefaultPreventive;
+    public bool EsunaLocked { get; set; } = true;
+    public bool ReportEsuna { get; set; }
     public bool EsunaEnabled { get; set; } = true;
     public Vector2 EsunaPosition { get; set; } = new(.5f, .35f);
     public static Vector4 EsunaColor => new(.45f, 1f, .96f, 1f);

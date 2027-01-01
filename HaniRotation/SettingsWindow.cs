@@ -32,40 +32,43 @@ internal sealed class SettingsWindow : Window
     private bool previewEsuna;
     public override void OnClose() { previewEsuna = false; Flush(); }
 
-    public void DrawEsuna(string? target)
+    public (bool Banner, int Click, bool Preview) DrawEsuna(EsunaNotice? target, Func<uint, bool> selectTarget)
     {
-        bool preview = IsOpen && previewEsuna && config.HealingEnabled && config.EsunaEnabled;
-        if (!preview && target == null) return;
-        string label = "Esuna needed — " + (target ?? "Player Name");
+        bool preview = IsOpen && !config.EsunaLocked && previewEsuna && config.HealingEnabled && config.EsunaEnabled;
+        if (!preview && target == null) return default;
+        int click = 0;
+        var notice = target ?? new EsunaNotice(0, "Player Name", 2);
+        string label = notice.Label;
         var viewport = ImGui.GetMainViewport();
         var padding = new Vector2(14, 8);
         var size = ImGui.CalcTextSize(label) + 2 * padding;
         var travel = Vector2.Max(Vector2.One, viewport.Size - size);
         var pos = viewport.Pos + config.EsunaPosition * travel;
-        if (preview)
+        ImGui.SetNextWindowPos(pos);
+        ImGui.SetNextWindowSize(size);
+        if (ImGui.Begin("###HaniEsunaPosition", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
+            ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoNav |
+            ImGuiWindowFlags.NoFocusOnAppearing))
         {
-            ImGui.SetNextWindowPos(pos);
-            ImGui.SetNextWindowSize(size);
-            if (ImGui.Begin("###HaniEsunaPosition", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
-                ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoNav))
+            ImGui.SetCursorScreenPos(pos);
+            // Changing priority between press and release cancels the old button's click.
+            if (ImGui.InvisibleButton(preview ? "Drag Esuna" : $"Esuna-{notice.Id}", size) && !preview)
+                click = selectTarget(notice.Id) ? 1 : 2;
+            if (preview && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
             {
-                ImGui.SetCursorScreenPos(pos);
-                ImGui.InvisibleButton("Drag Esuna", size);
-                if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
-                {
-                    config.EsunaPosition = Vector2.Clamp(config.EsunaPosition + ImGui.GetIO().MouseDelta / travel,
-                        Vector2.Zero, Vector2.One);
-                    edits.Changed();
-                }
-                if (ImGui.IsItemDeactivated()) Flush();
+                config.EsunaPosition = Vector2.Clamp(config.EsunaPosition + ImGui.GetIO().MouseDelta / travel,
+                    Vector2.Zero, Vector2.One);
+                edits.Changed();
             }
-            ImGui.End();
+            if (preview && ImGui.IsItemDeactivated()) Flush();
         }
+        ImGui.End();
         var draw = ImGui.GetForegroundDrawList();
         draw.AddRectFilled(pos, pos + size, 0xF0241C14, 7);
         uint color = ImGui.ColorConvertFloat4ToU32(Configuration.EsunaColor);
         draw.AddRect(pos, pos + size, color, 7);
         draw.AddText(pos + padding, color, label);
+        return (true, click, preview);
     }
 
     public override void Draw()
@@ -104,6 +107,17 @@ internal sealed class SettingsWindow : Window
             }
             if (report)
             {
+                bool esuna = config.ReportEsuna;
+                if (ImGui.Checkbox("Include Esuna diagnostics", ref esuna))
+                {
+                    config.ReportEsuna = esuna;
+                    if (!esuna) reports.ClearEsuna();
+                    edits.Changed();
+                    Flush();
+                }
+                ImGui.TextWrapped("Includes successful and missing Esuna prompts in combat, eligible counts, lock state, drawing and click results. No names, player IDs or screen positions. Turning this off clears pending Esuna reports.");
+                if (esuna && reports.LastEsuna is { } e)
+                    ImGui.TextWrapped($"Last Esuna · {e.eligible} eligible → {e.next} · banner {e.banner} · hotbar {e.hotbar} · click {e.click}");
                 ImGui.TextUnformatted($"This session · Pending {reports.Pending} · Sent {reports.Sent}");
                 if (reports.Last is { } gap)
                     ImGui.TextUnformatted($"Last gap · {(gap.pvp ? "PvP" : "PvE")} · {Jobs.Name((JobId)gap.job)} · {(gap.reason == 3 ? "No recommendation" : gap.action.ToString())} · {gap.ms} ms");
@@ -215,10 +229,19 @@ internal sealed class SettingsWindow : Window
         }
         if (esuna)
         {
-            ImGui.Checkbox("Preview and move Esuna notification", ref previewEsuna);
+            ImGui.TextWrapped("Click the live notification to target the named player. Cast Esuna yourself.");
+            bool locked = config.EsunaLocked;
+            if (ImGui.Checkbox("Lock Esuna notification position", ref locked))
+            {
+                config.EsunaLocked = locked;
+                previewEsuna = !locked;
+                edits.Changed();
+                Flush();
+            }
+            if (!locked) ImGui.Checkbox("Preview and move Esuna notification", ref previewEsuna);
             if (previewEsuna)
             {
-                ImGui.TextWrapped("Drag the notification to move it. Release to save. Close settings to lock it.");
+                ImGui.TextWrapped("Drag the notification to move it. Release to save. Check the lock to finish.");
                 if (ImGui.Button("Reset Esuna position")) { config.EsunaPosition = new(.5f, .35f); edits.Changed(); }
             }
         }

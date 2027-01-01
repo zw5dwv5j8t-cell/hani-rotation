@@ -63,6 +63,16 @@ for(const job of [19,20,21,22,23,24,25,27,28,30,31,32,33,34,37,38,39,40,41,42])
   await post({...sample,job});
 assert.equal(db.prepare("SELECT COUNT(DISTINCT job) AS n FROM pvp_gaps").get().n,21);
 assert.equal(db.prepare("SELECT COUNT(DISTINCT job) AS n FROM gaps").get().n,1);
+const notices = rows.filter(x=>x.reason===4 || x.reason===5);
+assert.equal(notices.length,3);
+for (const x of notices) await post(x);
+const notice=notices[0];
+for (const patch of [{name:"private"},{id:42},{job:19},{pvp:true},{level:9},{eligible:0},
+  {next:16},{click:3},{locked:1},{banner:false},{hotbar:false},{action:1},{click:0,ms:1499}])
+  await post({...notice,...patch},400);
+assert.equal(db.prepare("SELECT count FROM gaps WHERE reason=5").get().count,2);
+assert.equal(db.prepare("SELECT count FROM gaps WHERE reason=4").get().count,1);
+console.log("Esuna summaries, SQL aggregation and 13 invalid cases passed.");
 await worker.scheduled({},env);
 for(const table of ['gaps','pvp_gaps'])
   assert.deepEqual(db.prepare('SELECT DISTINCT day FROM '+table).all().map(row=>row.day),[db.prepare("SELECT date('now') AS day").get().day]);

@@ -5,6 +5,16 @@ const limits = {job:42, level:100, aoe:1, reason:3, action:100000, secondary:100
   status:65535, gauge:10000, mp:10000};
 export function valid(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
+  if (x.reason === 4 || x.reason === 5) {
+    const between = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+    return Object.keys(x).length === 13 && typeof x.version === 'string' &&
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(x.version) && [24,28,33,40].includes(x.job) &&
+      between(x.level,10,100) && x.action === 7568 && x.aoe === 0 &&
+      between(x.eligible,1,15) && between(x.next,-1,15) && between(x.click,0,2) &&
+      between(x.ms,x.click ? 0 : 1500,600000) &&
+      [x.banner,x.hotbar,x.locked].every(v => typeof v === 'boolean') &&
+      x.reason === (x.banner && x.hotbar && x.click !== 2 ? 4 : 5);
+  }
   const extra = Object.keys(x).length - Object.keys(limits).length - 2;
   const actionId = n => Number.isInteger(n) && n >= 0 && n <= 100000;
   const pvp = Object.hasOwn(x,"pvp");

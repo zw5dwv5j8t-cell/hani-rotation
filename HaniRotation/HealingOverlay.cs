@@ -14,7 +14,7 @@ namespace HaniRotation;
 internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGauges gauges,
     IPlayerState player, IClientState client, IBuddyList buddies, Configuration config)
 {
-    public unsafe Heal Read(JobId job, out string? esunaTarget)
+    public unsafe Heal Read(JobId job, out EsunaNotice? esunaTarget)
     {
         esunaTarget = null;
         var me = objects.LocalPlayer;
@@ -56,8 +56,9 @@ internal sealed class HealingOverlay(IGameGui gui, IObjectTable objects, IJobGau
         if (count == 0) return default;
         if (config.EsunaEnabled)
         {
-            uint target = Healing.CleanseTarget(members[..count], job, player.EffectiveLevel, Ready);
-            if (target != 0) esunaTarget = objects.SearchByEntityId(target)?.Name.TextValue;
+            var (target, more) = Healing.CleanseTarget(members[..count], job, player.EffectiveLevel, Ready);
+            if (target != 0 && objects.SearchByEntityId(target) is { } actorTarget)
+                esunaTarget = new(target, actorTarget.Name.TextValue, more);
         }
         bool resource = job switch
         {

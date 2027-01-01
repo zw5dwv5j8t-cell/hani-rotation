@@ -11,6 +11,9 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static IDalamudPluginInterface Pi { get; set; } = null!;
     [PluginService] private static ICommandManager Commands { get; set; } = null!;
     [PluginService] private static IGameGui GameGui { get; set; } = null!;
+    private readonly System.Func<uint, bool> selectEsunaTarget;
+    private readonly CombatState state;
+    private readonly IPlayerState playerState;
     private readonly GapReports reports = new();
     private readonly WindowSystem windows = new("HaniRotation");
     private readonly SettingsWindow settings;
@@ -20,8 +23,19 @@ public sealed class Plugin : IDalamudPlugin
 
     public Plugin(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies, IDataManager data)
     {
+        playerState = player;
+        selectEsunaTarget = id =>
+        {
+            if (!client.IsPvP && objects.SearchByEntityId(id) is Dalamud.Game.ClientState.Objects.Types.IBattleChara
+                { IsDead: false, IsTargetable: true } actor && actor.Address != 0)
+            {
+                targets.Target = actor;
+                return targets.Target?.EntityId == id;
+            }
+            return false;
+        };
         config = Pi.GetPluginConfig() as Configuration ?? new Configuration();
-        var state = new CombatState(objects, targets, gauges, client, player, buddies);
+        state = new CombatState(objects, targets, gauges, client, player, buddies);
         settings = new SettingsWindow(config, reports, () => Jobs.Name(state.Job) +
             (state.InPvp ? " · PvP" + (config.Enabled && config.DamageDiagnostics ? "\n" + state.Diagnostic : "") : config.Enabled && config.DamageDiagnostics ? "\n" + state.Diagnostic +
                 (state.LastSupport.Length > 0 ? "\n" + state.LastSupport : "") +
@@ -41,7 +55,20 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args) => settings.Toggle();
     private void OpenSettings() => settings.IsOpen = true;
-    private void Draw() { hotbar.Draw(); windows.Draw(); settings.DrawEsuna(hotbar.EsunaTarget); }
+    private void Draw()
+    {
+        hotbar.Draw();
+        windows.Draw();
+        var result = settings.DrawEsuna(hotbar.EsunaTarget, selectEsunaTarget);
+        if (config.AutoReport && config.ReportEsuna)
+        {
+            bool live = !result.Preview && state.InCombat && !state.InPvp && config.Enabled &&
+                config.HealingEnabled && config.EsunaEnabled && !state.Incapacitated;
+            reports.ObserveEsuna(System.Environment.TickCount64, live ? state.Job : JobId.None,
+                live ? playerState.EffectiveLevel : 0, live ? hotbar.EsunaTarget : null,
+                result.Banner, hotbar.EsunaDrawn, config.EsunaLocked, result.Click);
+        }
+    }
     public void Dispose()
     {
         Pi.UiBuilder.Draw -= Draw;

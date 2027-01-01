@@ -27,21 +27,33 @@ internal static class HealingChecks
         }
         var afflicted = self with { Hp = 100, Dispellable = true };
         foreach (var job in new[] { JobId.WhiteMage, JobId.Scholar, JobId.Astrologian, JobId.Sage })
-            if (Healing.CleanseTarget([afflicted], job, 10, (a, t) => a == 7568 && t == 1) != 1)
+            if (Healing.CleanseTarget([afflicted], job, 10, (a, t) => a == 7568 && t == 1) != (1u, 0))
                 throw new Exception("Full HP Esuna");
         var urgent = dps with { Hp = 20, Dispellable = true };
-        if (Healing.CleanseTarget([afflicted], JobId.WhiteMage, 9, (_, _) => true) != 0 ||
+        if (Healing.CleanseTarget([afflicted], JobId.WhiteMage, 9, (_, _) => true) != (0u, 0) ||
             Healing.CleanseTarget([self, afflicted with { Hp = 0 }, afflicted with { Distance = 31 }],
-                JobId.Sage, 100, (_, _) => true) != 0 ||
-            Healing.CleanseTarget([afflicted, urgent], JobId.Sage, 100, (_, _) => true) != 3 ||
-            Healing.CleanseTarget([urgent, afflicted], JobId.Sage, 100, (_, id) => id == 1) != 1 ||
+                JobId.Sage, 100, (_, _) => true) != (0u, 0) ||
+            Healing.CleanseTarget([afflicted, urgent], JobId.Sage, 100, (_, _) => true) != (3u, 1) ||
+            Healing.CleanseTarget([urgent, afflicted], JobId.Sage, 100, (_, id) => id == 1) != (1u, 0) ||
             Jobs.Button(7568) != Healing.Esuna) throw new Exception("Esuna eligibility, priority or button");
+        var second = tank with { Dispellable = true };
+        (uint, int) Queue(params Patient[] members) =>
+            Healing.CleanseTarget(members, JobId.WhiteMage, 100, (_, _) => true);
+        if (Queue(afflicted, urgent, second) != (3u, 2) ||
+            Queue(afflicted, dps, second) != (2u, 1) ||
+            Queue(afflicted, dps, tank) != (1u, 0) || Queue(self, dps, tank) != (0u, 0) ||
+            new EsunaNotice(3, "Alice", 2).Label != "Esuna needed — Alice (+2 more)" ||
+            new EsunaNotice(2, "Bob", 1).Label != "Esuna needed — Bob (+1 more)" ||
+            new EsunaNotice(1, "Charlie", 0).Label != "Esuna needed — Charlie")
+            throw new Exception("Esuna count and target progression");
         Expect(Pick([afflicted]), default);
         Expect(Pick([afflicted, tank]), new(3570, 256, false));
         Expect(Pick([afflicted, urgent]), new(140, 512, true));
+        if (!c.EsunaLocked) throw new Exception("Esuna defaults to locked");
+        c.EsunaLocked = false;
         c.EsunaPosition = new(.23f, .81f);
         var saved = JsonConvert.DeserializeObject<Configuration>(JsonConvert.SerializeObject(c));
-        if (!saved.EsunaEnabled || saved.EsunaPosition != c.EsunaPosition) throw new Exception("Esuna position");
+        if (saved.EsunaLocked || !saved.EsunaEnabled || saved.EsunaPosition != c.EsunaPosition) throw new Exception("Esuna position");
         Expect(Pick([dps]), default);
         Expect(Pick([tank]), new(3570, 256, false));
         Expect(Pick([tank], 52), new(16531, 256, false));

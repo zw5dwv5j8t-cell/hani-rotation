@@ -47,11 +47,13 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         if (failure.Reason != 0) state.LastGap = $"{failure}\n{state.Diagnostic}";
     }
 
-    public string? EsunaTarget { get; private set; }
+    public bool EsunaDrawn { get; private set; }
+    public EsunaNotice? EsunaTarget { get; private set; }
 
     public unsafe void Draw()
     {
         EsunaTarget = null;
+        EsunaDrawn = false;
         if (!config.Enabled) { Observe(default, Cue.None, default, 0, false); return; }
         bool pvp = state.InPvp;
         bool trace = config.AutoReport || config.DamageDiagnostics;
@@ -66,7 +68,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         }
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
         var job = !pvp && config.HealingEnabled ? state.Job : JobId.None;
-        string? target = null;
+        EsunaNotice? target = null;
         var heal = Healing.Probe(job) != 0 ? healing.Read(job, out target) : default;
         EsunaTarget = target;
         uint esuna = target == null ? 0 : Healing.Esuna;
@@ -161,6 +163,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
                 }
                 var c = button == esuna ? Configuration.EsunaColor : button == warning.Action ? config.MitigationColor : button == heal.Action ? heal.Color(config) : button == guide.Primary ? config.Primary : button == guide.Secondary ? config.Secondary : config.Melee;
                 if (!DrawHighlight(ImGui.GetForegroundDrawList(), origin, size, c, config, time, urgent: button == warning.Action && warning.Urgent)) continue;
+                if (button == esuna) EsunaDrawn = true;
                 drawn |= frame.Slot(button, heal.Action, warning.Action);
                 if (button == 16144 && guide.Secondary == button) state.ZoneSlots++;
             }
