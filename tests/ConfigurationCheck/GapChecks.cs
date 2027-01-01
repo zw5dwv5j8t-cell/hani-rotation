@@ -133,9 +133,10 @@ internal static class GapChecks
         {
             if (job == JobId.None) continue;
             jobs++;
-            foreach (uint status in new uint[] { 783,930 })
+            foreach (uint status in new uint[] { 783, 930, 3408 })
             {
                 Check(Guidance.Incapacitation(status).Length != 0);
+                if (status == 3408) Check(Guidance.Incapacitation(status) == "Stun");
                 Check(Guidance.Incapacitation(579) == "" && Guidance.Incapacitation(1234) == "" &&
                     Guidance.Incapacitation(1235) == "");
                 using var paused = new GapReports();

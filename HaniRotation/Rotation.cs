@@ -9,6 +9,7 @@ internal readonly record struct Guidance(uint Primary, uint Secondary, uint Appr
     {
         783 => "Down for the Count",
         930 => "Fetters",
+        3408 => "Stun",
         _ => ""
     };
 
