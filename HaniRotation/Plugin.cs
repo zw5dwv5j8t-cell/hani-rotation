@@ -35,7 +35,7 @@ public sealed class Plugin : IDalamudPlugin
             return false;
         };
         config = Pi.GetPluginConfig() as Configuration ?? new Configuration();
-        state = new CombatState(objects, targets, gauges, client, player, buddies);
+        state = new CombatState(objects, targets, gauges, client, player, buddies, data);
         settings = new SettingsWindow(config, reports, () => Jobs.Name(state.Job) +
             (state.InPvp ? " · PvP" + (config.Enabled && config.DamageDiagnostics ? "\n" + state.Diagnostic : "") : config.Enabled && config.DamageDiagnostics ? "\n" + state.Diagnostic +
                 (state.LastSupport.Length > 0 ? "\n" + state.LastSupport : "") +

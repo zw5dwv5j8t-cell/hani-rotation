@@ -133,9 +133,29 @@ internal static class GapChecks
         {
             if (job == JobId.None) continue;
             jobs++;
-            foreach (uint status in new uint[] { 783, 930, 3408, 991, 5174 })
+            foreach (uint id in new uint[] { 7, 1060, 4470 })
             {
-                Check(Guidance.Incapacitation(status).Length != 0);
+                Check(Guidance.SpellSilence(id) && Guidance.Incapacitation(id, true, false) == "");
+                Check(Guidance.SilenceBlock(Guidance.SpellSilence(id), 581, 2));
+            }
+            Check(!Guidance.SilenceBlock(false, 581, 2) && !Guidance.SilenceBlock(true, 579, 2));
+            Check(!Guidance.SilenceBlock(true, 581, 3) && !Guidance.SilenceBlock(true, 581, 4));
+            Check(!Guidance.SpellSilence(1347) && Guidance.Incapacitation(1347, true, true) != "");
+            Check(Guidance.Incapacitation(216, true, false) == "" && Guidance.Incapacitation(13, true, false) == "");
+            Check(Guidance.Incapacitation(487, false, true) == "");
+            var candidate = new Guidance(7503, 7517, 0);
+            var usable = candidate.Filter(Availability.Blocked, Availability.Ready, Availability.Blocked);
+            var blockedSpell = new ActionCheck(7503,7503,Availability.Blocked,581,SilenceBlocked:true);
+            var partial = new Frame(candidate,usable,blockedSpell,new(7517,7517,Availability.Ready),default,false);
+            Check(usable.Primary == 0 && usable.Secondary == 7517 && partial.Missing(Cue.Secondary) == default);
+            Check(partial.Missing(Cue.None) is { Reason: 2, Channel: Cue.Secondary });
+            Check((partial with { Main = blockedSpell with { SilenceBlocked = false } }).Missing(Cue.Secondary).Reason == 1);
+            Check((partial with { Attempt = new(7503,0,0), Guide = default, Weave = default }).Missing(Cue.None) == default);
+            foreach (uint status in new uint[] { 1, 2, 3, 4, 11, 1047, 1283, 1055, 783, 930, 3408, 991, 5174,
+                66, 296, 401, 423, 486, 487, 996, 1257, 1347 })
+            {
+                bool sheetLock = status is 66 or 296 or 401 or 423 or 486 or 487 or 996 or 1257 or 1347;
+                Check(Guidance.Incapacitation(status, sheetLock, sheetLock).Length != 0);
                 if (status == 3408) Check(Guidance.Incapacitation(status) == "Stun");
                 if (status == 991) Check(Guidance.Incapacitation(status) == "Seduced");
                 if (status == 5174) Check(Guidance.Incapacitation(status) == "Forced March");

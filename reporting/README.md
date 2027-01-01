@@ -14,8 +14,12 @@ When the game returns 565 despite an in-range estimate, the last main-action mis
 stays visible locally while diagnostics are enabled. A usable action gets an orange
 cue in this case. Code 562 means blocked line of sight. Neither the local history
 nor the new decimal measurements are added to uploads.
-In PvE, Down for the Count (783), Fetters (930), Stun (3408), Seduced (991) and
-Forced March (5174) pause guidance and gap tracking until all five are absent.
+In PvE, Confused (11, 1047, 1283) and harmful statuses with the game’s LockActions flag
+pause guidance and gap tracking until all such effects clear. Known IDs also work
+without sheet data. Movement restrictions and intermittent Paralysis do not pause guidance.
+Spell-only Silence (7, 1060, 4470) excludes blocked spells (adjusted category 2,
+status 581) from gap reporting. Usable actions and unmatched cues remain eligible.
+Silence 1347 is a full action lock.
 Already qualified reports stay queued.
 Action status 579 alone does not suppress a report.
 Changing enemies resets the timer. Target IDs stay in memory and are never uploaded.

@@ -5,15 +5,27 @@ internal enum Availability { Blocked, Ready, Distant }
 internal readonly record struct Guidance(uint Primary, uint Secondary, uint Approach)
 {
     // Player status IDs, not ActionManager errors. A 579 alone is still reportable.
-    internal static string Incapacitation(uint status) => status switch
+    internal static string Incapacitation(uint status, bool harmful = false, bool locksActions = false) => status switch
     {
+        1 => "Petrification",
+        3 => "Sleep",
+        4 => "Daze",
+        11 or 1047 or 1283 => "Confused",
         783 => "Down for the Count",
-        930 => "Fetters",
-        3408 => "Stun",
+        930 or 1055 => "Fetters",
+        2 or 3408 => "Stun",
         991 => "Seduced",
         5174 => "Forced March",
+        _ when harmful && locksActions => "Actions disabled",
         _ => ""
     };
+
+    // Silence 1347 locks all actions in the game sheet. These variants only block spells.
+    internal static bool SpellSilence(uint status) => status is 7 or 1060 or 4470;
+
+    // 581 is generic. Require the actual debuff and the adjusted action's spell category.
+    internal static bool SilenceBlock(bool silenced, uint status, uint category) =>
+        silenced && status == 581 && category == 2;
 
     // Retry only independently timed tools. Preserve approach cues and special sequences.
     public bool RetryWithoutTool(Availability main) =>

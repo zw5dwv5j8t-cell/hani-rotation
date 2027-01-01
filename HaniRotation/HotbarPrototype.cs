@@ -24,7 +24,7 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         bool eligible = enabled && combat && state.ReportTarget != 0;
         var failure = eligible ? frame.Missing(drawn) : default;
         reports.Observe(now, eligible ? state.Job : JobId.None, !pvp && config.Aoe, failure, frame.Visible(drawn),
-            config.AutoReport && failure.Reason != 0 ? Capture : null, eligible ? state.ReportTarget : 0, drawn == Cue.None, pvp);
+            config.AutoReport && failure.Reason != 0 ? Capture : null, eligible ? state.ReportTarget : 0, drawn == Cue.None && (!frame.SilenceBlocked || failure.Reason != 0), pvp);
         if (config.AutoReport) reports.Pump(now, combat);
         if (!config.DamageDiagnostics || !enabled) { state.LastGap = ""; return; }
 

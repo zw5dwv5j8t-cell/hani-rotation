@@ -6,7 +6,7 @@ using GameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 
 namespace HaniRotation;
 
-internal sealed partial class CombatState(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies)
+internal sealed partial class CombatState(IObjectTable objects, ITargetManager targets, IJobGauges gauges, IClientState client, IPlayerState player, IBuddyList buddies, IDataManager data)
 {
     public string ZoneTrace { get; private set; } = "";
     public int ZoneSlots { get; set; }
@@ -21,6 +21,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
     public string LastRangeMismatch { get; private set; } = "";
     public string LastGap { get; set; } = "";
     public string Diagnostic { get; set; } = "";
+    private bool silenced;
     public bool Incapacitated { get; private set; }
     public string Pause { get; private set; } = "";
     public Guidance Original { get; private set; }
@@ -119,9 +120,12 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
             if (preview)
                 status = am->GetActionStatus(ActionType.Action, id, 0xE000_0000, false, false);
             int ms = trace ? System.Math.Clamp((int)(RecastLeft(am,id)*1000),0,600000) : 0;
+            bool silenceBlock = silenced && status == 581 &&
+                data.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(id, out var action) &&
+                Guidance.SilenceBlock(silenced, status, action.ActionCategory.RowId);
             if (dancing || t == null)
                 return new(button, id, dancing && status == 0 ? Availability.Ready : Availability.Blocked,
-                    status, ms, group, recast && !preview, ability, preview, null, initialStatus);
+                    status, ms, group, recast && !preview, ability, preview, null, initialStatus, SilenceBlocked: silenceBlock);
             float reach = ActionManager.GetActionRange(id);
             float distance = System.Numerics.Vector3.Distance(p.Position, t.Position) - t.HitboxRadius;
             long? rangeResult = reach == 0 ? null :
@@ -129,7 +133,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
             var result = Guidance.Check(id, status, distance, reach, rangeResult);
             if (ability && button == 16144)
                 ZoneTrace = $"Zone {id} (adjusted {zoneAdjusted}) · status {status} · {result}";
-            return new(button, id, result, status, ms, group, recast && !preview, ability, preview, rangeResult, initialStatus, distance, reach);
+            return new(button, id, result, status, ms, group, recast && !preview, ability, preview, rangeResult, initialStatus, distance, reach, silenceBlock);
         }
 
         FirstCheck = Main = Check(guide.Primary, false);
@@ -175,7 +179,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         viperCombo = 0;
         dancing = false;
         ReportTarget = 0;
-        Incapacitated = false;
+        Incapacitated = silenced = false;
         Pause = "Inactive";
         var p = objects.LocalPlayer;
         var t = targets.Target;
@@ -185,7 +189,14 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         // Before target checks, dance steps and every job-specific decision.
         foreach (var effect in p.StatusList)
         {
-            var reason = Guidance.Incapacitation(effect.StatusId);
+            silenced |= Guidance.SpellSilence(effect.StatusId);
+            var row = effect.GameData.ValueNullable;
+            var reason = Guidance.Incapacitation(effect.StatusId, row?.StatusCategory == 2, row?.LockActions == true);
+            if (reason == "Actions disabled" && row is { } locked)
+            {
+                var name = locked.Name.ExtractText();
+                if (name.Length != 0) reason = name;
+            }
             if (reason.Length == 0) continue;
             Incapacitated = true;
             Pause = $"Paused · {reason} ({effect.StatusId})";
