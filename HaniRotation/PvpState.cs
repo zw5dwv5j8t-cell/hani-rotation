@@ -66,15 +66,16 @@ internal sealed partial class CombatState
                 : am->GetActionStatus(ActionType.Action,id,target);
             if (button != Jolt && status != 0) return 0;
             long? range = self ? null : ActionManager.GetActionInRangeOrLoS(id,(GameObject*)p.Address,(GameObject*)t!.Address);
-            if (button == Jolt && range != 0 && !snapshot.Controlled && !snapshot.EnemyGuard)
+            if (button == Jolt && (status != 0 || range != 0))
             {
                 float distance = System.Numerics.Vector3.Distance(p.Position,t!.Position) - t.HitboxRadius;
                 float reach = ActionManager.GetActionRange(id);
-                if (reach > 0 && distance > reach) snapshot.DistantSpell = id;
+                snapshot.CheckSpellRange(id,status,range,distance,reach);
+                if (trace)
+                    spell = new(button,id,snapshot.DistantSpell == id ? Availability.Distant : Availability.Blocked,
+                        status,(int)(RecastLeft(am,id)*1000),RangeResult:range,InitialStatus:status,
+                        Distance:distance,Reach:reach);
             }
-            if (trace && button == Jolt && (status != 0 || range != 0))
-                spell = new(button,id,Availability.Blocked,status,
-                    (int)(RecastLeft(am,id)*1000),RangeResult:range,InitialStatus:status);
             return status == 0 && range is null or 0 ? id : 0;
         }
         snapshot.CanCleanse = snapshot.Controlled && Ready(Purify) != 0;
@@ -99,7 +100,9 @@ internal sealed partial class CombatState
         Weave = Visible(guide.Secondary);
         if (guide.Approach != 0)
         {
-            Range = new(Jolt,guide.Approach,Availability.Distant);
+            // A drawn orange cue is valid guidance. A missing slot is still diagnosable.
+            Range = spell;
+            ReportTarget = t!.GameObjectId;
             return guide;
         }
         if (guide != default)

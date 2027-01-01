@@ -68,7 +68,9 @@ apply to PvP. Mode changes close the prior incident. PvP sends pvp=true,
 aoe=0 and gauge=0. All 21 supported job IDs are accepted. Target IDs never leave the
 client. Unmatched ready cues include priority defenses. When no primary cue
 is available, a blocked or unresolved in-range Jolt III/Grand Impact can
-qualify. Guard, casting, ordinary shared cooldowns and movement that precludes
+qualify. For Red Mage, a displayed orange Jolt III or Grand Impact range
+warning counts as guidance even when the estimated distance is short.
+An unmatched range button can still be reported. Guard, casting, ordinary shared cooldowns and movement that precludes
 Jolt are intentional pauses. These reports do not capture every failed ability
 or exceptions. Inspect the PvP table independently with the authenticated query
 

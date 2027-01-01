@@ -44,6 +44,14 @@ internal record struct RedMagePvp
     internal uint Hp, MaxHp, Mp, Spell, Sword, Buff, Barrier, DistantSpell;
     internal bool CanCleanse, CanHeal, CanGuard, CanSilence, CanCross;
 
+    // Native 565 takes precedence over the hitbox estimate, as in PvE.
+    internal void CheckSpellRange(uint id, uint status, long? range, float distance, float reach)
+    {
+        if (id is Jolt or Impact && !Protected && !Controlled && !EnemyGuard &&
+            Guidance.Check(id,status,distance,reach,range) == Availability.Distant)
+            DistantSpell = id;
+    }
+
     // A missing ready button is actionable even when the only cue is a defense.
     // Only diagnose a blocked filler when a cast would otherwise be appropriate.
     internal bool ExpectSpell(uint adjusted) => !Protected && !Controlled && !EnemyGuard &&

@@ -21,6 +21,33 @@ internal static class PvpChecks
         Check(far.Decide()==new Guidance(0,0,Jolt));
         Pick(far with { EnemyGuard=true },0);
         Pick(far with { Controlled=true },0);
+        foreach (var (id,distance,recast) in new[] { (Impact,12,738), (Impact,22,384), (Jolt,16,729) })
+        {
+            var ranged = r with { Spell=0 };
+            ranged.CheckSpellRange(id,0,565,distance,25);
+            var orange = ranged.Decide();
+            Check(orange == new Guidance(0,0,id));
+            var rangeCheck = new ActionCheck(Jolt,id,Availability.Distant,RecastMs:recast,
+                RangeResult:565,Distance:distance,Reach:25);
+            var frame = new Frame(orange,orange,default,default,rangeCheck,false);
+            var cue = frame.Slot(Display(Jolt,id,0,false),0,0);
+            Check(cue == Cue.Approach && frame.Missing(cue) == default);
+            Check(frame.Missing(Cue.None) is { Reason:2, Channel:Cue.Approach, Check.RangeResult:565 });
+            Pick(ranged with { Hp=10000,CanGuard=true },Guard);
+            Pick(ranged with { CanSilence=true },Resolution);
+            foreach (var restricted in new[] { r with { Protected=true }, r with { Controlled=true }, r with { EnemyGuard=true } })
+            {
+                var guarded = restricted with { Spell=0 };
+                guarded.CheckSpellRange(id,0,565,distance,25);
+                Check(guarded.DistantSpell == 0);
+            }
+            foreach (var (status,range,yards) in new[] { (579u,565,30), (0u,562,30), (0u,566,12), (0u,0,12) })
+            {
+                var denied = r with { Spell=0 };
+                denied.CheckSpellRange(id,status,range,yards,25);
+                Check(denied.DistantSpell == 0);
+            }
+        }
         Check(r.CastPreview(Jolt,0.75f,true,true).Primary==Impact);
         Check(r.CastPreview(Jolt,0.76f,true,true)==default);
         Check(r.CastPreview(Jolt,0.1f,false,true)==default);
