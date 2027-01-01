@@ -6,17 +6,17 @@
     "Description": "Red Mage, Black Mage, Summoner, Pictomancer, Dancer, Bard, Machinist, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian and Sage guidance with automatic job detection and manual AoE mode. Green suggests a main action, blue an ability, and orange an action out of range. Optional healing guidance for all four healers highlights actions and party members.",
     "Punchline": "Testing prototype for manual rotation guidance.",
     "AssemblyVersion": "0.0.0.0",
-    "TestingAssemblyVersion": "0.8.0.20",
+    "TestingAssemblyVersion": "0.8.0.21",
     "RepoUrl": "https://github.com/zw5dwv5j8t-cell/hani-rotation",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "TestingDalamudApiLevel": 15,
     "IsHide": false,
     "IsTestingExclusive": true,
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.20/HaniRotation.zip",
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.20/HaniRotation.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.20/HaniRotation.zip",
-    "LastUpdate": "1798812473",
-    "TestingChangelog": "Esuna now shows how many others need cleansing. Click the live notification to target the named player, then cast manually. Under Healing, unlock the notification to move it and lock it again when done. Optional Esuna diagnostics are available under Diagnostics when automatic reporting is enabled."
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.21/HaniRotation.zip",
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.21/HaniRotation.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zw5dwv5j8t-cell/hani-rotation/testing/repository/0.8.0.21/HaniRotation.zip",
+    "LastUpdate": "1798812552",
+    "TestingChangelog": "Under Healing, click Test location to position the Esuna notification outside combat. Drag the sample, then click Lock here. Live notifications show the remaining count and let you click to target. Cast Esuna manually. Optional Esuna reports are under Diagnostics."
   }
 ]

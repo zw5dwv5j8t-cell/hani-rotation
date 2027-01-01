@@ -214,6 +214,14 @@ internal sealed class SettingsWindow : Window
         }
     }
 
+    private void SetEsunaLock(bool locked)
+    {
+        config.EsunaLocked = locked;
+        previewEsuna = !locked;
+        edits.Changed();
+        Flush();
+    }
+
     private void DrawHealing()
     {
         ImGui.TextDisabled("White Mage, Scholar, Astrologian and Sage");
@@ -230,18 +238,15 @@ internal sealed class SettingsWindow : Window
         if (esuna)
         {
             ImGui.TextWrapped("Click the live notification to target the named player. Cast Esuna yourself.");
+            if (ImGui.Button(previewEsuna ? "Lock here" : "Test location"))
+                SetEsunaLock(previewEsuna);
+            ImGui.SameLine();
             bool locked = config.EsunaLocked;
             if (ImGui.Checkbox("Lock Esuna notification position", ref locked))
-            {
-                config.EsunaLocked = locked;
-                previewEsuna = !locked;
-                edits.Changed();
-                Flush();
-            }
-            if (!locked) ImGui.Checkbox("Preview and move Esuna notification", ref previewEsuna);
+                SetEsunaLock(locked);
             if (previewEsuna)
             {
-                ImGui.TextWrapped("Drag the notification to move it. Release to save. Check the lock to finish.");
+                ImGui.TextWrapped("Drag the notification, then click Lock here. Preview clicks never change your target.");
                 if (ImGui.Button("Reset Esuna position")) { config.EsunaPosition = new(.5f, .35f); edits.Changed(); }
             }
         }
