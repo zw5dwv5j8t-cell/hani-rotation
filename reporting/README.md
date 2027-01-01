@@ -14,6 +14,9 @@ When the game returns 565 despite an in-range estimate, the last main-action mis
 stays visible locally while diagnostics are enabled. A usable action gets an orange
 cue in this case. Code 562 means blocked line of sight. Neither the local history
 nor the new decimal measurements are added to uploads.
+In PvE, Down for the Count (783) and Fetters (930) pause guidance and gap
+tracking until both effects clear. Already qualified reports stay queued.
+Action status 579 alone does not suppress a report.
 Changing enemies resets the timer. Target IDs stay in memory and are never uploaded.
 The last incident and up to 50 pending samples live in memory only. Disabling reporting
 clears this queue. Unloading the plugin loses unsent samples. Uploads start outside combat,

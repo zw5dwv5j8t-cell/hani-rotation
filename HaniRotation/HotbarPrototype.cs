@@ -55,6 +55,12 @@ internal sealed class HotbarPrototype(IGameGui gui, Configuration config, Combat
         var kit = pvp && config.OtherJobsPvpEnabled ? PvpKit.For(state.Job) : null;
         var guide = pvp ? state.ReadPvp(config.RedMagePvpEnabled, trace, kit)
             : state.Read(config.Aoe, trace, config.DamageDiagnostics);
+        if (!pvp && state.Incapacitated)
+        {
+            reports.PausePve(System.Environment.TickCount64);
+            state.Diagnostic = config.DamageDiagnostics ? state.Pause : "";
+            return; // Also suppress healing, party and mitigation highlights.
+        }
         if (guide.Secondary == 16144) state.ZoneSlots = 0;
         var job = !pvp && config.HealingEnabled ? state.Job : JobId.None;
         var heal = Healing.Probe(job) != 0 ? healing.Read(job) : default;

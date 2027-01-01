@@ -45,6 +45,10 @@ internal sealed class GapReports : IDisposable
     public int Sent { get; private set; }
     public GapReport? Last { get; private set; }
 
+    // End the previous segment at its last eligible frame. Keep qualified
+    // reports queued, but never count disabled time toward a new incident.
+    internal void PausePve(long now) => Observe(now,JobId.None,false,default,0,null);
+
     public void Observe(long now, JobId current, bool groups, Failure failure, uint visible,
         Func<Failure,uint,GapReport>? capture, ulong target = 0, bool silent = false, bool inPvp = false)
     {

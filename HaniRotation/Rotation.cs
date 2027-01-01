@@ -4,6 +4,14 @@ internal enum Availability { Blocked, Ready, Distant }
 
 internal readonly record struct Guidance(uint Primary, uint Secondary, uint Approach)
 {
+    // Player status IDs, not ActionManager errors. A 579 alone is still reportable.
+    internal static string Incapacitation(uint status) => status switch
+    {
+        783 => "Down for the Count",
+        930 => "Fetters",
+        _ => ""
+    };
+
     // Retry only independently timed tools. Preserve approach cues and special sequences.
     public bool RetryWithoutTool(Availability main) =>
         main == Availability.Blocked && NextGlobal.TimedTool(Primary);

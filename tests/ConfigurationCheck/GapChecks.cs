@@ -105,6 +105,29 @@ internal static class GapChecks
         {
             if (job == JobId.None) continue;
             jobs++;
+            foreach (uint status in new uint[] { 783,930 })
+            {
+                Check(Guidance.Incapacitation(status).Length != 0);
+                Check(Guidance.Incapacitation(579) == "" && Guidance.Incapacitation(1234) == "" &&
+                    Guidance.Incapacitation(1235) == "");
+                using var paused = new GapReports();
+                uint action = job == JobId.RedMage ? (status == 783 ? 7511u : 7510u) : Jobs.Probe(job);
+                var blocked579 = new Failure(1,Cue.Primary,new(action,action,Availability.Blocked,579,RangeResult:0));
+                GapReport CaptureBlocked(Failure f,uint prev) =>
+                    f.Report("0.8.0.17",job,52,false,0,prev,4,0,9600,[]);
+                void ObserveBlocked(long now) => paused.Observe(now,job,false,blocked579,0,CaptureBlocked,10,true);
+                ObserveBlocked(0);
+                ObserveBlocked(800);
+                for (int t=1000;t<=15000;t+=500) paused.PausePve(t);
+                Check(paused.Pending == 0 && paused.SilentMs == 0);
+                ObserveBlocked(15001);
+                ObserveBlocked(15801);
+                ObserveBlocked(16500);
+                Check(paused.SilentMs == 1499 && paused.Pending == 0);
+                ObserveBlocked(16501);
+                paused.PausePve(16900);
+                Check(paused.Pending == 1 && paused.Last is { status:579, ms:1500, previous:0, pvp:false });
+            }
             var fake = new Fake();
             using var r = new GapReports(fake);
             GapReport Capture(Failure failure, uint prev) => new("0.0.0.0",(uint)job,100,0,failure.Reason,Jobs.Probe(job),

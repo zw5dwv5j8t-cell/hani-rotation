@@ -21,6 +21,7 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
     public string LastRangeMismatch { get; private set; } = "";
     public string LastGap { get; set; } = "";
     public string Diagnostic { get; set; } = "";
+    public bool Incapacitated { get; private set; }
     public string Pause { get; private set; } = "";
     public Guidance Original { get; private set; }
     public ActionCheck OpeningJolt { get; private set; }
@@ -174,12 +175,22 @@ internal sealed partial class CombatState(IObjectTable objects, ITargetManager t
         viperCombo = 0;
         dancing = false;
         ReportTarget = 0;
+        Incapacitated = false;
         Pause = "Inactive";
         var p = objects.LocalPlayer;
         var t = targets.Target;
         var job = Job;
         uint probe = Jobs.Probe(job);
         if (probe == 0 || p == null || p.IsDead || client.IsPvP || p.Address == 0) return default;
+        // Before target checks, dance steps and every job-specific decision.
+        foreach (var effect in p.StatusList)
+        {
+            var reason = Guidance.Incapacitation(effect.StatusId);
+            if (reason.Length == 0) continue;
+            Incapacitated = true;
+            Pause = $"Paused · {reason} ({effect.StatusId})";
+            return default;
+        }
         var am = ActionManager.Instance();
         if (am == null) return default;
         int level = player.EffectiveLevel;
