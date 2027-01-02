@@ -151,7 +151,14 @@ internal static class GapChecks
             Check(partial.Missing(Cue.None) is { Reason: 2, Channel: Cue.Secondary });
             Check((partial with { Main = blockedSpell with { SilenceBlocked = false } }).Missing(Cue.Secondary).Reason == 1);
             Check((partial with { Attempt = new(7503,0,0), Guide = default, Weave = default }).Missing(Cue.None) == default);
-            foreach (uint status in new uint[] { 1, 2, 3, 4, 11, 1047, 1283, 1055, 783, 930, 3408, 991, 5174,
+            Check(Guidance.Incapacitation(511) == "Fire Toad");
+            // Pending, cosmetic/unspecified and damage-boosting forms still allow guidance.
+            foreach (uint form in new uint[] { 1009, 1045, 1101, 1102, 1103, 1105, 1744, 3597, 3601, 5059 })
+                Check(Guidance.Incapacitation(form, true, false) == "");
+            Check(Guidance.Check(7503, 0, 10, 25, 565) == Availability.Distant);
+            foreach (uint status in new uint[] { 371, 439, 441, 511, 565, 613, 644, 998, 999, 1134, 1292,
+                1356, 1546, 2305, 2671, 2727, 3085, 3502, 4583, 4586, 5317,
+                1, 2, 3, 4, 11, 1047, 1283, 1055, 783, 930, 3408, 991, 5174,
                 66, 296, 401, 423, 486, 487, 996, 1257, 1347 })
             {
                 bool sheetLock = status is 66 or 296 or 401 or 423 or 486 or 487 or 996 or 1257 or 1347;
@@ -164,7 +171,7 @@ internal static class GapChecks
                     Guidance.Incapacitation(1235) == "");
                 using var paused = new GapReports();
                 uint action = job == JobId.RedMage ? (status == 783 ? 7511u : 7510u) : Jobs.Probe(job);
-                var blocked579 = new Failure(1,Cue.Primary,new(action,action,Availability.Blocked,579,RangeResult:0));
+                var blocked579 = new Failure(1,Cue.Primary,new(action,action,Availability.Blocked,579,RangeResult:status == 511 ? 565 : 0));
                 GapReport CaptureBlocked(Failure f,uint prev) =>
                     f.Report("0.8.0.17",job,52,false,0,prev,4,0,9600,[]);
                 void ObserveBlocked(long now) => paused.Observe(now,job,false,blocked579,0,CaptureBlocked,10,true);

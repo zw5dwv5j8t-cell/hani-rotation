@@ -16,7 +16,7 @@ cue in this case. Code 562 means blocked line of sight. Neither the local histor
 nor the new decimal measurements are added to uploads.
 In PvE, Confused (11, 1047, 1283) and harmful statuses with the game’s LockActions flag
 pause guidance and gap tracking until all such effects clear. Known IDs also work
-without sheet data. Movement restrictions and intermittent Paralysis do not pause guidance.
+without sheet data. Fire Toad and other known forms that replace or prevent normal job actions also pause guidance and gap tracking. Movement restrictions and intermittent Paralysis do not pause guidance.
 Spell-only Silence (7, 1060, 4470) excludes blocked spells (adjusted category 2,
 status 581) from gap reporting. Usable actions and unmatched cues remain eligible.
 Silence 1347 is a full action lock.
